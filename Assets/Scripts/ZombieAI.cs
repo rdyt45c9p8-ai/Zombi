@@ -80,7 +80,7 @@ public class ZombieAI : MonoBehaviour
         transform.rotation = Quaternion.Euler(-90f, transform.eulerAngles.y, 0f);
         transform.position += Vector3.up * 0.35f;
         RestoreColors();
-        if (GameManager.I != null) GameManager.I.OnZombieKilled();
+        if (GameManager.I != null) GameManager.I.OnZombieKilled(transform.position);
         Destroy(gameObject, 4f);
     }
 

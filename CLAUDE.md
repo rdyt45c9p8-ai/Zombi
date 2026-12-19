@@ -17,10 +17,11 @@
 - 効果音は今は自動生成の仮の音(SynthAudio.cs)。あとで本物の音に差し替える。
 
 ## 現在の状態(試作1)
-- `Assets/Scripts` に入っているもの(GitHubのリポジトリにも同じものを入れてある): GameBootstrap(街とプレイヤーの自動生成)、PlayerController、WeaponSystem、ZombieAI、GameManager(ウェーブ)、GameHUD、GInput、Health、Prim、SynthAudio。
+- `Assets/Scripts` に入っているもの(GitHubのリポジトリにも同じものを入れてある): GameBootstrap(街とプレイヤーの自動生成)、PlayerController、WeaponSystem、ZombieAI、GameManager(ウェーブ)、GameHUD、GInput、Health、Prim、SynthAudio、Inventory(資材)、ResourcePickup(落ちている資材)、Crafting(クラフト)。
+- `Assets/Editor` に入っているもの: SetupWeaponModels(銃の素材を Resources/Models にコピーする道具)。
 - どのシーンでも再生ボタンだけで遊べる(必要なものはスクリプトが自動で生成する)。
 - 入力は新Input Systemと旧Input Managerのどちらでも動くよう GInput.cs にまとめてある。入力は必ずここを通す。
-- ゾンビの障害物よけは簡易版(NavMeshなし)。弾薬はゾンビを倒したときの仮の補給。
+- ゾンビの障害物よけは簡易版(NavMeshなし)。弾薬はクラフトで作る(ゾンビを倒したときの弾の補給はやめた)。
 - Unity 6で動作確認済み(Input Systemパッケージを入れたあと、再生して動いた)。
 
 ## Input Systemについて(Unity 6で確認済み)
@@ -51,8 +52,17 @@
 ## 武器(数字キー 1~6)
 1. ピストル 2. ショットガン 3. アサルトライフル(連射) 4. ヘビーライフル(連射、威力高め) 5. マークスマンライフル(1発ずつ、威力が高い) 6. 剣
 - 武器の並びと数値は WeaponSystem.Awake にある。数値は仮。
-- ピストル(0番)とショットガン(1番)の番号は、GameManager の弾の補給で使っているので変えない。ライフルの弾も、ゾンビを倒したときの仮の補給で手に入る。
+- 武器の番号(0~4)は Crafting の弾のレシピで使っているので、並びを変えるときは Crafting も直す。
 - 見た目は Weapon.modelName の名前で `Resources/Models` から読む。ないときは仮の四角い形(Weapon.shape)になる。
+
+## 試作2(作業中)
+- 1回目(済み): 資材集めとクラフト。
+  - 資材は4種類(Res): SCRAP(金属くず)、WOOD(木材)、CLOTH(布)、POWDER(火薬)。
+  - 街に資材が落ちている(最初に70個、ウェーブを守りきるたびに12個増える)。近づいて E で拾う。倒したゾンビもときどき落とす。数と確率は仮。
+  - Tab でクラフト画面を開き、ボタンで作る。今作れるのは弾4種類、包帯、救急キット。最初から少し資材を持っている(仮)。
+  - 資材の見た目は `Resources/Models` に `Scrap` `Wood` `Cloth` `Powder` を置くと差し替わる。
+  - オンライン化に向けて、資材の数は Inventory、作るのは Crafting.TryCraft にまとめてある(あとでホストに頼む形にする)。
+- 次にやること: 拠点パーツ(木材を使うバリケードなど)、罠、武器のアタッチメントのクラフト。
 
 ## 作る順番
 1. 試作1: 移動、視点切り替え、銃と剣、ゾンビ、ウェーブ(完了)

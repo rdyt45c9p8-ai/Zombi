@@ -14,6 +14,7 @@ public class PlayerController : MonoBehaviour
     public GameObject bodyVisual;
     public bool thirdPerson;
     public Vector3 thirdPersonOffset = new Vector3(0.7f, 0.35f, -3.4f);
+    public bool uiOpen;   // クラフト画面などが開いている(マウスを出して、見回しを止める)
 
     CharacterController cc;
     Health health;
@@ -40,7 +41,7 @@ public class PlayerController : MonoBehaviour
         ApplyView();
     }
 
-    void SetCursorLock(bool locked)
+    public void SetCursorLock(bool locked)
     {
         Cursor.lockState = locked ? CursorLockMode.Locked : CursorLockMode.None;
         Cursor.visible = !locked;
@@ -53,7 +54,8 @@ public class PlayerController : MonoBehaviour
 
     void Update()
     {
-        if (GInput.EscapeDown()) SetCursorLock(false);
+        if (uiOpen) { if (CursorLocked) SetCursorLock(false); }
+        else if (GInput.EscapeDown()) SetCursorLock(false);
         else if (!CursorLocked && GInput.FireDown()) SetCursorLock(true);
 
         if (health != null && health.IsDead) return;

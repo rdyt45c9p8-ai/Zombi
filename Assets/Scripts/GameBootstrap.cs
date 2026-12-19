@@ -164,5 +164,9 @@ public class GameBootstrap : MonoBehaviour
 
         var ws = player.AddComponent<WeaponSystem>();
         ws.mount = mount.transform;
+
+        // 資材とクラフト(WeaponSystem のあとに付ける。Crafting が WeaponSystem を使うため)
+        player.AddComponent<Inventory>();
+        player.AddComponent<Crafting>();
     }
 }

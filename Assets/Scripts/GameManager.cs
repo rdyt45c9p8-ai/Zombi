@@ -15,8 +15,7 @@ public class GameManager : MonoBehaviour
 
     float breakEnd, nextSpawn;
     Health playerHealth;
-    WeaponSystem weapons;
-    Transform zombieRoot;
+    Transform zombieRoot, pickupRoot;
 
     void Awake()
     {
@@ -24,6 +23,8 @@ public class GameManager : MonoBehaviour
         ZombieAI.Alive = 0;
         zombieRoot = new GameObject("Zombies").transform;
         zombieRoot.SetParent(transform.parent, false);
+        pickupRoot = new GameObject("Pickups").transform;
+        pickupRoot.SetParent(transform.parent, false);
     }
 
     void OnDestroy()
@@ -36,9 +37,10 @@ public class GameManager : MonoBehaviour
         StartTime = Time.time;
         var pc = PlayerController.Instance;
         playerHealth = pc.GetComponent<Health>();
-        weapons = pc.GetComponent<WeaponSystem>();
         InBreak = true;
         breakEnd = Time.time + 6f;
+        // 街に資材を置く(数は仮)
+        ResourcePickup.Scatter(70, pickupRoot, new System.Random());
         GameHUD.Toast("Survive the zombie waves!", 4f);
     }
 
@@ -70,6 +72,8 @@ public class GameManager : MonoBehaviour
             InBreak = true;
             breakEnd = Time.time + 10f;
             playerHealth.Heal(30f);
+            // 休みのあいだに、街に資材が少し増える(仮)
+            ResourcePickup.Scatter(12, pickupRoot, new System.Random());
             GameHUD.Toast("Wave " + Wave + " cleared!  +30 HP", 3f);
         }
     }
@@ -102,19 +106,15 @@ public class GameManager : MonoBehaviour
         return false;
     }
 
-    public void OnZombieKilled()
+    public void OnZombieKilled(Vector3 pos)
     {
         Kills++;
-        // 仮の弾薬補給(クラフト・拾得を作るまでの代わり)
-        if (weapons != null)
+        // 倒したゾンビが、ときどき資材を落とす(確率と数は仮)。弾はクラフトで作る
+        if (Random.value < 0.45f)
         {
-            if (Random.value < 0.35f) { weapons.AddAmmo(0, 8); GameHUD.Toast("+8 pistol ammo", 1.2f); }
-            else if (Random.value < 0.2f) { weapons.AddAmmo(1, 3); GameHUD.Toast("+3 shells", 1.2f); }
-            else if (Random.value < 0.3f)
-            {
-                weapons.AddAmmo(2, 15); weapons.AddAmmo(3, 10); weapons.AddAmmo(4, 4);
-                GameHUD.Toast("+rifle ammo", 1.2f);
-            }
+            float v = Random.value;
+            Res t = v < 0.45f ? Res.Scrap : v < 0.75f ? Res.Powder : Res.Cloth;
+            ResourcePickup.Create(t, Random.Range(1, 3), new Vector3(pos.x, 0f, pos.z), pickupRoot);
         }
     }
 }

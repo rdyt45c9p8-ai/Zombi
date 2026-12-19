@@ -13,7 +13,9 @@ public class GameHUD : MonoBehaviour
 
     Health health;
     WeaponSystem ws;
-    GUIStyle style;
+    Inventory inv;
+    Crafting craft;
+    GUIStyle style, buttonStyle;
 
     void OnGUI()
     {
@@ -22,7 +24,9 @@ public class GameHUD : MonoBehaviour
         if (pc == null || gm == null) return;
         if (health == null) health = pc.GetComponent<Health>();
         if (ws == null) ws = pc.GetComponent<WeaponSystem>();
-        if (health == null || ws == null || ws.weapons == null) return;
+        if (inv == null) inv = pc.GetComponent<Inventory>();
+        if (craft == null) craft = pc.GetComponent<Crafting>();
+        if (health == null || ws == null || ws.weapons == null || inv == null || craft == null) return;
 
         float u = Screen.height / 1080f;
         float W = Screen.width, H = Screen.height;
@@ -62,6 +66,23 @@ public class GameHUD : MonoBehaviour
         string zs = gm.InBreak ? "Next wave in " + Mathf.CeilToInt(gm.BreakRemaining) + "s" : "Zombies left: " + (ZombieAI.Alive + gm.ToSpawn);
         Label(new Rect(40 * u, 74 * u, 700 * u, 40 * u), zs, new Color(1f, 0.8f, 0.6f), 26 * u, TextAnchor.MiddleLeft);
 
+        // 持っている資材
+        for (int i = 0; i < Inventory.Count; i++)
+        {
+            Rect r = new Rect(W - (40 + 160 * (Inventory.Count - i)) * u, 30 * u, 150 * u, 40 * u);
+            Fill(new Rect(r.x, r.y, 8 * u, r.height), Inventory.Colors[i]);
+            Label(new Rect(r.x + 14 * u, r.y, r.width - 14 * u, r.height), Inventory.Names[i] + " " + inv.amounts[i], Color.white, 24 * u, TextAnchor.MiddleLeft);
+        }
+
+        // 拾えるものが近くにあるとき
+        if (inv.Nearest != null && !craft.IsOpen && !health.IsDead)
+            Label(new Rect(0, H / 2 + 50 * u, W, 40 * u),
+                "[E] Pick up " + Inventory.Names[(int)inv.Nearest.type] + " x" + inv.Nearest.amount,
+                new Color(1f, 0.95f, 0.6f), 28 * u, TextAnchor.MiddleCenter);
+
+        // クラフト画面
+        if (craft.IsOpen && !health.IsDead) DrawCraft(u, W, H);
+
         // お知らせ
         if (Time.time < toastEnd)
             Label(new Rect(0, 160 * u, W, 60 * u), toast, new Color(1f, 0.95f, 0.6f), 40 * u, TextAnchor.MiddleCenter);
@@ -69,7 +90,7 @@ public class GameHUD : MonoBehaviour
         // 操作説明(最初の20秒)
         if (Time.time - gm.StartTime < 20f)
             Label(new Rect(0, H - 50 * u, W, 40 * u),
-                "WASD Move / Shift Sprint / Space Jump / LMB Attack / R Reload / 1-6 or Wheel Weapon / V View / Esc Cursor",
+                "WASD Move / Shift Sprint / Space Jump / LMB Attack / R Reload / 1-6 or Wheel Weapon / E Pick up / Tab Craft / V View / Esc Cursor",
                 new Color(1f, 1f, 1f, 0.8f), 22 * u, TextAnchor.MiddleCenter);
 
         // ゲームオーバー
@@ -79,6 +100,33 @@ public class GameHUD : MonoBehaviour
             Label(new Rect(0, H / 2 - 120 * u, W, 120 * u), "YOU DIED", new Color(0.9f, 0.1f, 0.1f), 100 * u, TextAnchor.MiddleCenter);
             Label(new Rect(0, H / 2, W, 60 * u), "Wave " + gm.Wave + "   Kills " + gm.Kills, Color.white, 40 * u, TextAnchor.MiddleCenter);
             Label(new Rect(0, H / 2 + 70 * u, W, 60 * u), "Press R to restart", new Color(1f, 0.9f, 0.5f), 36 * u, TextAnchor.MiddleCenter);
+        }
+    }
+
+    void DrawCraft(float u, float W, float H)
+    {
+        int n = craft.recipes.Length;
+        float rowH = 64 * u, pw = 860 * u, ph = (110 + n * 64 + 30) * u;
+        float px = (W - pw) / 2f, py = (H - ph) / 2f;
+        Fill(new Rect(px, py, pw, ph), new Color(0f, 0f, 0f, 0.78f));
+        Label(new Rect(px, py + 15 * u, pw, 50 * u), "CRAFT", Color.white, 40 * u, TextAnchor.MiddleCenter);
+        Label(new Rect(px, py + 62 * u, pw, 30 * u), "Tab to close", new Color(1f, 1f, 1f, 0.6f), 20 * u, TextAnchor.MiddleCenter);
+
+        if (buttonStyle == null) { buttonStyle = new GUIStyle(GUI.skin.button); buttonStyle.fontStyle = FontStyle.Bold; }
+        buttonStyle.fontSize = Mathf.Max(10, (int)(24 * u));
+
+        for (int i = 0; i < n; i++)
+        {
+            var r = craft.recipes[i];
+            bool can = craft.CanCraft(i);
+            float y = py + (110 + i * 64) * u;
+            Color c = can ? Color.white : new Color(1f, 1f, 1f, 0.4f);
+            Label(new Rect(px + 30 * u, y, 330 * u, rowH), r.name, c, 26 * u, TextAnchor.MiddleLeft);
+            Label(new Rect(px + 360 * u, y, 320 * u, rowH), Crafting.CostText(r), can ? new Color(1f, 0.9f, 0.5f) : new Color(1f, 0.5f, 0.4f, 0.7f), 22 * u, TextAnchor.MiddleLeft);
+            GUI.enabled = can;
+            if (GUI.Button(new Rect(px + pw - 170 * u, y + 10 * u, 140 * u, rowH - 20 * u), "CRAFT", buttonStyle))
+                craft.TryCraft(i);
+            GUI.enabled = true;
         }
     }
 
