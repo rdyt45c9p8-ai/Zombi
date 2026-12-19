@@ -39,6 +39,7 @@
 - `Zombie`: Asset Storeの無料素材「FREE Zombie Male AAB」(Studio New Punch、Standard Unity License)。
   `Assets/ZombieMale_AAB/Prefabs/URP/ZombieMale_AAB_URP.prefab` のコピーを `Assets/Resources/Models/Zombie.prefab` に置いている。
   元のプレハブは腕や手など3か所に古い描き方のマテリアル(ZombieMale_Body_MAT_V1)が残っていてピンクになるので、コピーではURP用(ZombieMale_Body_MAT_URP)に差し替えてある。
+  `Assets/ZombieMale_AAB/Model/Materials/URP` のマテリアル6個は、シェーダーをURP/Litに、キーワードをURP用に直してある(HDRPのプロジェクトから移したときにHDRP用に変わっていたため)。シャツとズボンは切り抜き(Alpha Clipping)を使う。素材を入れ直したときは、ピンクや白にならないか確認する。
 - 歩くアニメーションはまだない(仮)。ゾンビはすべるように動く。
 
 ## 作る順番
