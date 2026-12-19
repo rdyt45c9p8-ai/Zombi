@@ -1,0 +1,55 @@
+using UnityEditor;
+using UnityEngine;
+
+// 銃の素材(LOW POLY MODULAR WEAPON BUNDLE)のプレハブを、Resources/Models に
+// ゲームが読む名前でコピーする道具。Unityがスクリプトを読み込むたびに確認し、
+// まだないものだけコピーする(すでにあるものは上書きしない)。
+// メニューの Tools → Setup Weapon Models からも動かせる。
+[InitializeOnLoad]
+public static class SetupWeaponModels
+{
+    const string Src = "Assets/ModularWeaponsStarter/Prefabs/Weapons/";
+    const string Dst = "Assets/Resources/Models/";
+
+    // 元の素材の名前 → ゲームで使う名前(WeaponSystem の modelName と同じ)
+    static readonly string[,] Pairs =
+    {
+        { "Pistol_9",   "Pistol" },
+        { "Shotgun_10", "Shotgun" },
+        { "AR_45",      "AssaultRifle" },
+        { "AR_16",      "HeavyRifle" },
+        { "AR_43",      "MarksmanRifle" },
+    };
+
+    static SetupWeaponModels()
+    {
+        EditorApplication.delayCall += () => Run(false);
+    }
+
+    [MenuItem("Tools/Setup Weapon Models")]
+    static void RunFromMenu() { Run(true); }
+
+    static void Run(bool verbose)
+    {
+        if (EditorApplication.isPlayingOrWillChangePlaymode) return;
+        if (!AssetDatabase.IsValidFolder("Assets/Resources")) AssetDatabase.CreateFolder("Assets", "Resources");
+        if (!AssetDatabase.IsValidFolder("Assets/Resources/Models")) AssetDatabase.CreateFolder("Assets/Resources", "Models");
+
+        int copied = 0;
+        for (int i = 0; i < Pairs.GetLength(0); i++)
+        {
+            string from = Src + Pairs[i, 0] + ".prefab";
+            string to = Dst + Pairs[i, 1] + ".prefab";
+            if (AssetDatabase.LoadAssetAtPath<GameObject>(to) != null) continue;
+            if (AssetDatabase.LoadAssetAtPath<GameObject>(from) == null)
+            {
+                if (verbose) Debug.LogWarning("銃の素材が見つかりません: " + from);
+                continue;
+            }
+            if (AssetDatabase.CopyAsset(from, to)) copied++;
+            else Debug.LogWarning("コピーできませんでした: " + from);
+        }
+        if (copied > 0) Debug.Log("銃のモデルを " + copied + " 個、Resources/Models に入れました");
+        else if (verbose) Debug.Log("銃のモデルはもう入っています");
+    }
+}

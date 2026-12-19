@@ -17,7 +17,7 @@
 - 効果音は今は自動生成の仮の音(SynthAudio.cs)。あとで本物の音に差し替える。
 
 ## 現在の状態(試作1)
-- `Assets/Scripts` に入っているもの: GameBootstrap(街とプレイヤーの自動生成)、PlayerController、WeaponSystem、ZombieAI、GameManager(ウェーブ)、GameHUD、GInput、Health、Prim、SynthAudio。
+- `Assets/Scripts` に入っているもの(GitHubのリポジトリにも同じものを入れてある): GameBootstrap(街とプレイヤーの自動生成)、PlayerController、WeaponSystem、ZombieAI、GameManager(ウェーブ)、GameHUD、GInput、Health、Prim、SynthAudio。
 - どのシーンでも再生ボタンだけで遊べる(必要なものはスクリプトが自動で生成する)。
 - 入力は新Input Systemと旧Input Managerのどちらでも動くよう GInput.cs にまとめてある。入力は必ずここを通す。
 - ゾンビの障害物よけは簡易版(NavMeshなし)。弾薬はゾンビを倒したときの仮の補給。
@@ -41,6 +41,18 @@
   元のプレハブは腕や手など3か所に古い描き方のマテリアル(ZombieMale_Body_MAT_V1)が残っていてピンクになるので、コピーではURP用(ZombieMale_Body_MAT_URP)に差し替えてある。
   `Assets/ZombieMale_AAB/Model/Materials/URP` のマテリアル6個は、シェーダーをURP/Litに、キーワードをURP用に直してある(HDRPのプロジェクトから移したときにHDRP用に変わっていたため)。シャツとズボンは切り抜き(Alpha Clipping)を使う。素材を入れ直したときは、ピンクや白にならないか確認する。
 - 歩くアニメーションはまだない(仮)。ゾンビはすべるように動く。
+- 銃: Asset Storeの無料素材「LOW POLY MODULAR WEAPON BUNDLE - STARTER PACK」(URP専用、Standard Unity Asset Store EULA)。`Assets/ModularWeaponsStarter` に入っている。
+  `Assets/Editor/SetupWeaponModels.cs` が、`Prefabs/Weapons` の5つを `Resources/Models` にゲーム用の名前でコピーする(ないものだけ。メニュー Tools → Setup Weapon Models でも動く)。
+  Pistol_9 → `Pistol`、Shotgun_10 → `Shotgun`、AR_45 → `AssaultRifle`、AR_16 → `HeavyRifle`、AR_43 → `MarksmanRifle`。
+  銃の位置は WeaponSystem.FitGun が形の大きさから自動で合わせている(仮)。素材は前が+Z、単位はメートル。
+  アタッチメント(36個、`Prefabs/Components`)は、試作2のクラフトで作れるようにする予定。
+  素材はUnity 6000.3向けに作られている(今は6000.0で使っている)。
+
+## 武器(数字キー 1~6)
+1. ピストル 2. ショットガン 3. アサルトライフル(連射) 4. ヘビーライフル(連射、威力高め) 5. マークスマンライフル(1発ずつ、威力が高い) 6. 剣
+- 武器の並びと数値は WeaponSystem.Awake にある。数値は仮。
+- ピストル(0番)とショットガン(1番)の番号は、GameManager の弾の補給で使っているので変えない。ライフルの弾も、ゾンビを倒したときの仮の補給で手に入る。
+- 見た目は Weapon.modelName の名前で `Resources/Models` から読む。ないときは仮の四角い形(Weapon.shape)になる。
 
 ## 作る順番
 1. 試作1: 移動、視点切り替え、銃と剣、ゾンビ、ウェーブ(完了)

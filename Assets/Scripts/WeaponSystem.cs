@@ -1,0 +1,321 @@
+using UnityEngine;
+
+public class WeaponSystem : MonoBehaviour
+{
+    public enum Kind { Ranged, Melee }
+    // 素材がないときの仮の形
+    public enum Shape { Pistol, Shotgun, Rifle, Marksman, Sword }
+
+    public class Weapon
+    {
+        public string name;
+        public Kind kind;
+        public float damage, range, cooldown, spread, reloadTime;
+        public int pellets = 1, magSize, ammoInMag, reserve;
+        public bool auto;
+        public string modelName;   // Resources/Models/<modelName>.prefab があれば見た目を差し替える
+        public Shape shape;
+        public GameObject model;
+    }
+
+    public Transform mount;
+    public Weapon[] weapons;
+    public int current;
+    public bool Reloading { get; private set; }
+    public Weapon Current { get { return weapons[current]; } }
+
+    PlayerController pc;
+    Health health;
+    Camera cam;
+    float nextFire, reloadEnd, kick;
+    Vector3 mountBasePos;
+
+    void Awake()
+    {
+        // 並び順 = 数字キー 1~6。ピストル(0)とショットガン(1)の番号は弾の補給で使うので変えない
+        // 数値はすべて仮(試作5で調整する)
+        weapons = new Weapon[]
+        {
+            new Weapon { name = "PISTOL", modelName = "Pistol", shape = Shape.Pistol, kind = Kind.Ranged,
+                         damage = 25f, range = 90f, cooldown = 0.22f, spread = 0.4f,
+                         magSize = 12, ammoInMag = 12, reserve = 60, reloadTime = 1.2f },
+            new Weapon { name = "SHOTGUN", modelName = "Shotgun", shape = Shape.Shotgun, kind = Kind.Ranged,
+                         damage = 9f, range = 35f, cooldown = 0.9f, spread = 4f, pellets = 8,
+                         magSize = 6, ammoInMag = 6, reserve = 24, reloadTime = 2.0f },
+            new Weapon { name = "ASSAULT RIFLE", modelName = "AssaultRifle", shape = Shape.Rifle, kind = Kind.Ranged,
+                         damage = 18f, range = 110f, cooldown = 0.1f, spread = 0.7f, auto = true,
+                         magSize = 30, ammoInMag = 30, reserve = 90, reloadTime = 1.8f },
+            new Weapon { name = "HEAVY RIFLE", modelName = "HeavyRifle", shape = Shape.Rifle, kind = Kind.Ranged,
+                         damage = 27f, range = 110f, cooldown = 0.14f, spread = 1.0f, auto = true,
+                         magSize = 30, ammoInMag = 30, reserve = 60, reloadTime = 2.2f },
+            new Weapon { name = "MARKSMAN RIFLE", modelName = "MarksmanRifle", shape = Shape.Marksman, kind = Kind.Ranged,
+                         damage = 70f, range = 160f, cooldown = 0.4f, spread = 0.1f,
+                         magSize = 8, ammoInMag = 8, reserve = 24, reloadTime = 2.4f },
+            new Weapon { name = "SWORD", modelName = "Sword", shape = Shape.Sword, kind = Kind.Melee,
+                         damage = 45f, range = 2.4f, cooldown = 0.55f },
+        };
+    }
+
+    void Start()
+    {
+        pc = GetComponent<PlayerController>();
+        health = GetComponent<Health>();
+        cam = pc.cam;
+        mountBasePos = mount.localPosition;
+        BuildModels();
+        Switch(0);
+    }
+
+    void BuildModels()
+    {
+        Color dark = new Color(0.12f, 0.12f, 0.13f);
+        Color brown = new Color(0.35f, 0.22f, 0.12f);
+        Color steel = new Color(0.75f, 0.77f, 0.8f);
+
+        for (int i = 0; i < weapons.Length; i++)
+        {
+            var w = weapons[i];
+            var root = new GameObject(w.name);
+            root.transform.SetParent(mount, false);
+
+            // Resources/Models/Pistol などがあればそれを使う
+            var custom = Prim.TryLoadModel(w.modelName, root.transform);
+            if (custom != null)
+            {
+                if (w.kind == Kind.Ranged) FitGun(custom.transform, root.transform);
+                w.model = root;
+                continue;
+            }
+
+            switch (w.shape)
+            {
+                case Shape.Pistol:
+                    Prim.Make(PrimitiveType.Cube, "Slide", dark, root.transform, new Vector3(0, 0, 0.1f), new Vector3(0.06f, 0.09f, 0.3f));
+                    Prim.Make(PrimitiveType.Cube, "Grip", brown, root.transform, new Vector3(0, -0.09f, 0.0f), new Vector3(0.055f, 0.14f, 0.08f));
+                    break;
+                case Shape.Shotgun:
+                    Prim.Make(PrimitiveType.Cube, "Barrel", dark, root.transform, new Vector3(0, 0, 0.3f), new Vector3(0.06f, 0.06f, 0.85f));
+                    Prim.Make(PrimitiveType.Cube, "Pump", brown, root.transform, new Vector3(0, -0.05f, 0.35f), new Vector3(0.08f, 0.07f, 0.28f));
+                    Prim.Make(PrimitiveType.Cube, "Stock", brown, root.transform, new Vector3(0, -0.04f, -0.2f), new Vector3(0.07f, 0.11f, 0.32f));
+                    break;
+                case Shape.Rifle:
+                    Prim.Make(PrimitiveType.Cube, "Body", dark, root.transform, new Vector3(0, 0, 0.15f), new Vector3(0.07f, 0.1f, 0.55f));
+                    Prim.Make(PrimitiveType.Cube, "Barrel", dark, root.transform, new Vector3(0, 0.01f, 0.6f), new Vector3(0.03f, 0.03f, 0.35f));
+                    Prim.Make(PrimitiveType.Cube, "Mag", dark, root.transform, new Vector3(0, -0.11f, 0.2f), new Vector3(0.05f, 0.15f, 0.08f));
+                    Prim.Make(PrimitiveType.Cube, "Stock", dark, root.transform, new Vector3(0, -0.03f, -0.25f), new Vector3(0.06f, 0.1f, 0.25f));
+                    break;
+                case Shape.Marksman:
+                    Prim.Make(PrimitiveType.Cube, "Stock", brown, root.transform, new Vector3(0, -0.02f, 0.1f), new Vector3(0.07f, 0.09f, 0.9f));
+                    Prim.Make(PrimitiveType.Cube, "Barrel", dark, root.transform, new Vector3(0, 0.03f, 0.6f), new Vector3(0.03f, 0.03f, 0.4f));
+                    break;
+                default:
+                    root.transform.localRotation = Quaternion.Euler(-30f, 0f, 0f);
+                    Prim.Make(PrimitiveType.Cube, "Handle", brown, root.transform, new Vector3(0, 0, 0f), new Vector3(0.05f, 0.05f, 0.22f));
+                    Prim.Make(PrimitiveType.Cube, "Guard", dark, root.transform, new Vector3(0, 0, 0.12f), new Vector3(0.2f, 0.04f, 0.04f));
+                    Prim.Make(PrimitiveType.Cube, "Blade", steel, root.transform, new Vector3(0, 0, 0.6f), new Vector3(0.03f, 0.09f, 0.95f));
+                    break;
+            }
+            w.model = root;
+        }
+    }
+
+    // 差し替えた銃の位置を、形の大きさから自動で合わせる(仮。見た目を見て調整する)
+    // 素材は「前が+Z、単位はメートル」の前提。短い銃は手元から、長い銃は肩の位置から前に伸ばす
+    static void FitGun(Transform model, Transform holder)
+    {
+        Bounds b;
+        if (!LocalBounds(model, holder, out b)) return;
+        float back = b.size.z < 0.45f ? -0.05f : -0.35f;
+        model.localPosition += new Vector3(-b.center.x, -0.04f - b.center.y, back - b.min.z);
+    }
+
+    // holder から見た、model のすべてのメッシュを囲む箱
+    static bool LocalBounds(Transform model, Transform holder, out Bounds result)
+    {
+        result = new Bounds();
+        bool any = false;
+        Matrix4x4 toHolder = holder.worldToLocalMatrix;
+        foreach (var mf in model.GetComponentsInChildren<MeshFilter>())
+        {
+            if (mf.sharedMesh == null) continue;
+            Bounds mb = mf.sharedMesh.bounds;
+            Matrix4x4 m = toHolder * mf.transform.localToWorldMatrix;
+            for (int c = 0; c < 8; c++)
+            {
+                Vector3 corner = mb.center + Vector3.Scale(mb.extents,
+                    new Vector3((c & 1) == 0 ? -1 : 1, (c & 2) == 0 ? -1 : 1, (c & 4) == 0 ? -1 : 1));
+                Vector3 p = m.MultiplyPoint3x4(corner);
+                if (!any) { result = new Bounds(p, Vector3.zero); any = true; }
+                else result.Encapsulate(p);
+            }
+        }
+        return any;
+    }
+
+    void Switch(int i)
+    {
+        current = i;
+        Reloading = false;
+        kick = 0f;
+        nextFire = Time.time + 0.2f;
+        for (int k = 0; k < weapons.Length; k++)
+            if (weapons[k].model != null) weapons[k].model.SetActive(k == current);
+    }
+
+    public void AddAmmo(int weaponIndex, int amount)
+    {
+        if (weaponIndex >= 0 && weaponIndex < weapons.Length && weapons[weaponIndex].kind == Kind.Ranged)
+            weapons[weaponIndex].reserve += amount;
+    }
+
+    void Update()
+    {
+        if (health == null || health.IsDead) return;
+
+        int slot = GInput.SlotDown();
+        if (slot > 0 && slot <= weapons.Length && slot - 1 != current) Switch(slot - 1);
+        float scroll = GInput.Scroll();
+        if (scroll > 0.1f) Switch((current + 1) % weapons.Length);
+        else if (scroll < -0.1f) Switch((current + weapons.Length - 1) % weapons.Length);
+
+        if (Reloading && Time.time >= reloadEnd) FinishReload();
+        if (GInput.ReloadDown()) StartReload();
+
+        var w = Current;
+        bool wantFire = w.auto ? GInput.FireHeld() : GInput.FireDown();
+        if (wantFire && pc.CursorLocked && Time.time >= nextFire && !Reloading)
+        {
+            if (w.kind == Kind.Ranged) FireRanged(w);
+            else FireMelee(w);
+        }
+
+        AnimateMount(w);
+    }
+
+    void AnimateMount(Weapon w)
+    {
+        kick = Mathf.MoveTowards(kick, 0f, Time.deltaTime * (w.kind == Kind.Melee ? 4f : 9f));
+        Vector3 pos = mountBasePos;
+        Quaternion rot = Quaternion.identity;
+        if (w.kind == Kind.Ranged)
+        {
+            pos += new Vector3(0f, 0f, -0.15f) * kick;
+            rot = Quaternion.Euler(-10f * kick, 0f, 0f);
+        }
+        else
+        {
+            float s = Mathf.Sin((1f - kick) * Mathf.PI);
+            if (kick <= 0f) s = 0f;
+            pos += new Vector3(-0.15f * s, 0f, 0.2f * s);
+            rot = Quaternion.Euler(75f * s, 0f, -30f * s);
+        }
+        if (Reloading)
+        {
+            pos += new Vector3(0f, -0.2f, 0f);
+            rot = Quaternion.Euler(25f, 0f, 0f);
+        }
+        mount.localPosition = pos;
+        mount.localRotation = rot;
+    }
+
+    void StartReload()
+    {
+        var w = Current;
+        if (w.kind != Kind.Ranged || Reloading) return;
+        if (w.ammoInMag >= w.magSize || w.reserve <= 0) return;
+        Reloading = true;
+        reloadEnd = Time.time + w.reloadTime;
+    }
+
+    void FinishReload()
+    {
+        var w = Current;
+        int take = Mathf.Min(w.magSize - w.ammoInMag, w.reserve);
+        w.ammoInMag += take;
+        w.reserve -= take;
+        Reloading = false;
+    }
+
+    void FireRanged(Weapon w)
+    {
+        if (w.ammoInMag <= 0)
+        {
+            nextFire = Time.time + 0.3f;
+            SynthAudio.Play(SynthAudio.Empty, transform.position, 0.6f);
+            StartReload();
+            return;
+        }
+        w.ammoInMag--;
+        nextFire = Time.time + w.cooldown;
+        kick = 1f;
+        SynthAudio.Play(w.pellets > 1 ? SynthAudio.Shotgun : SynthAudio.Gun, cam.transform.position, 0.8f);
+
+        Vector3 muzzle = mount.position + mount.forward * 0.5f;
+        bool anyHit = false, anyHead = false;
+        for (int i = 0; i < w.pellets; i++)
+        {
+            Quaternion jitter = Quaternion.Euler(Random.Range(-w.spread, w.spread), Random.Range(-w.spread, w.spread), 0f);
+            Vector3 dir = cam.transform.rotation * jitter * Vector3.forward;
+            Vector3 end;
+            RaycastHit hit;
+            if (pc.AimCast(cam.transform.position, dir, w.range, out hit))
+            {
+                end = hit.point;
+                var z = hit.collider.GetComponentInParent<ZombieAI>();
+                if (z != null)
+                {
+                    bool head = hit.point.y > z.transform.position.y + 1.5f;
+                    z.Hit(w.damage * (head ? 2f : 1f), dir);
+                    anyHit = true;
+                    if (head) anyHead = true;
+                }
+                else Spark(hit.point);
+            }
+            else end = cam.transform.position + dir * w.range;
+            Tracer(muzzle, end);
+        }
+        if (anyHit) GameHUD.ShowHit(anyHead);
+    }
+
+    void FireMelee(Weapon w)
+    {
+        nextFire = Time.time + w.cooldown;
+        kick = 1f;
+        SynthAudio.Play(SynthAudio.Swing, transform.position, 0.7f);
+
+        Vector3 fwd = transform.forward;
+        Vector3 center = transform.position + Vector3.up * 1f + fwd * (w.range * 0.5f);
+        var cols = Physics.OverlapSphere(center, w.range, ~0, QueryTriggerInteraction.Ignore);
+        var done = new System.Collections.Generic.HashSet<ZombieAI>();
+        bool any = false;
+        foreach (var c in cols)
+        {
+            var z = c.GetComponentInParent<ZombieAI>();
+            if (z == null || !done.Add(z)) continue;
+            Vector3 to = z.transform.position - transform.position;
+            to.y = 0f;
+            float d = to.magnitude;
+            if (d > w.range + 0.6f) continue;
+            if (d > 1f && Vector3.Dot(to.normalized, fwd) < 0.3f) continue;
+            z.Hit(w.damage, fwd);
+            any = true;
+        }
+        if (any) GameHUD.ShowHit(false);
+    }
+
+    static void Tracer(Vector3 a, Vector3 b)
+    {
+        Vector3 d = b - a;
+        float len = d.magnitude;
+        if (len < 0.2f) return;
+        var go = Prim.Make(PrimitiveType.Cube, "Tracer", new Color(1f, 0.9f, 0.5f), null, (a + b) * 0.5f, new Vector3(0.015f, 0.015f, len));
+        go.transform.rotation = Quaternion.LookRotation(d);
+        Object.Destroy(go, 0.05f);
+    }
+
+    static void Spark(Vector3 p)
+    {
+        var go = Prim.Make(PrimitiveType.Sphere, "Spark", new Color(1f, 0.6f, 0.2f), null, p, Vector3.one * 0.15f);
+        Object.Destroy(go, 0.08f);
+    }
+}

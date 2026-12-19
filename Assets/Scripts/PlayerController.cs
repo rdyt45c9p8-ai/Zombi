@@ -1,0 +1,135 @@
+using UnityEngine;
+
+[RequireComponent(typeof(CharacterController))]
+public class PlayerController : MonoBehaviour
+{
+    public static PlayerController Instance { get; private set; }
+
+    public float walkSpeed = 5f;
+    public float sprintSpeed = 8f;
+    public float jumpHeight = 1.2f;
+    public float gravity = -22f;
+    public Transform cameraPivot;
+    public Camera cam;
+    public GameObject bodyVisual;
+    public bool thirdPerson;
+    public Vector3 thirdPersonOffset = new Vector3(0.7f, 0.35f, -3.4f);
+
+    CharacterController cc;
+    Health health;
+    float yaw, pitch, yVel;
+
+    public bool CursorLocked { get { return Cursor.lockState == CursorLockMode.Locked; } }
+
+    void Awake()
+    {
+        Instance = this;
+        cc = GetComponent<CharacterController>();
+        health = GetComponent<Health>();
+    }
+
+    void OnDestroy()
+    {
+        if (Instance == this) Instance = null;
+    }
+
+    void Start()
+    {
+        yaw = transform.eulerAngles.y;
+        SetCursorLock(true);
+        ApplyView();
+    }
+
+    void SetCursorLock(bool locked)
+    {
+        Cursor.lockState = locked ? CursorLockMode.Locked : CursorLockMode.None;
+        Cursor.visible = !locked;
+    }
+
+    void ApplyView()
+    {
+        if (bodyVisual != null) bodyVisual.SetActive(thirdPerson);
+    }
+
+    void Update()
+    {
+        if (GInput.EscapeDown()) SetCursorLock(false);
+        else if (!CursorLocked && GInput.FireDown()) SetCursorLock(true);
+
+        if (health != null && health.IsDead) return;
+
+        if (GInput.ViewToggleDown())
+        {
+            thirdPerson = !thirdPerson;
+            ApplyView();
+        }
+
+        if (CursorLocked)
+        {
+            Vector2 look = GInput.Look();
+            yaw += look.x;
+            pitch = Mathf.Clamp(pitch - look.y, -80f, 80f);
+        }
+        transform.rotation = Quaternion.Euler(0f, yaw, 0f);
+        if (cameraPivot != null) cameraPivot.localRotation = Quaternion.Euler(pitch, 0f, 0f);
+
+        Vector2 m = GInput.Move();
+        Vector3 dir = transform.right * m.x + transform.forward * m.y;
+        if (dir.sqrMagnitude > 1f) dir.Normalize();
+        float speed = GInput.Sprint() ? sprintSpeed : walkSpeed;
+
+        if (cc.isGrounded && yVel < 0f) yVel = -2f;
+        if (cc.isGrounded && GInput.JumpDown()) yVel = Mathf.Sqrt(jumpHeight * -2f * gravity);
+        yVel += gravity * Time.deltaTime;
+
+        cc.Move((dir * speed + Vector3.up * yVel) * Time.deltaTime);
+    }
+
+    void LateUpdate()
+    {
+        if (cam == null || cameraPivot == null) return;
+        cam.transform.localRotation = Quaternion.identity;
+
+        if (!thirdPerson)
+        {
+            cam.transform.localPosition = Vector3.zero;
+            return;
+        }
+
+        // 三人称: 壁にめり込まないようにカメラを手前に寄せる
+        Vector3 origin = cameraPivot.position;
+        Vector3 desired = cameraPivot.TransformPoint(thirdPersonOffset);
+        Vector3 dir = desired - origin;
+        float dist = dir.magnitude;
+        dir /= dist;
+        float use = dist;
+        var hits = Physics.SphereCastAll(origin, 0.2f, dir, dist, ~0, QueryTriggerInteraction.Ignore);
+        foreach (var h in hits)
+        {
+            if (h.collider.transform.IsChildOf(transform)) continue;
+            if (h.collider.GetComponentInParent<ZombieAI>() != null) continue;
+            if (h.distance > 0.01f && h.distance < use) use = h.distance;
+        }
+        cam.transform.position = origin + dir * use;
+    }
+
+    // 画面中央(狙っている先)へのレイキャスト。自分自身は無視する
+    public bool AimCast(Vector3 origin, Vector3 dir, float range, out RaycastHit best)
+    {
+        best = default(RaycastHit);
+        bool found = false;
+        float nearest = float.MaxValue;
+        var hits = Physics.RaycastAll(origin, dir, range, ~0, QueryTriggerInteraction.Ignore);
+        foreach (var h in hits)
+        {
+            if (h.collider.transform.IsChildOf(transform)) continue;
+            if (h.distance < nearest)
+            {
+                nearest = h.distance;
+                best = h;
+                found = true;
+            }
+        }
+        return found;
+    }
+}
