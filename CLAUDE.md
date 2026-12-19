@@ -30,6 +30,16 @@
 - 直し方: Window → Package Management → Package Manager → 左の「Unity Registry」→「Input System」を検索 → Install。再起動を聞かれたら Yes。
 - 新しいプロジェクトを作ったときは、スクリプトを入れる前にこのパッケージが入っているか確認する。
 
+## 描画パイプラインについて
+- 今のプロジェクトは **HDRP**(High Definition)を使っている。URPではない。
+- 素材を入れるときは、HDRP用のプレハブとマテリアルを選ぶ。URP用を入れると、ピンク色や白色になる。
+- HDRPは重いので、オンライン協力(2~4人)を考えてURPに変えるかどうかは、あとで決める(未決定)。
+
+## 差し替え済みのモデル
+- `Zombie`: Asset Storeの無料素材「FREE Zombie Male AAB」(Studio New Punch、Standard Unity License)。
+  `Assets/ZombieMale_AAB/Prefabs/HDRP/ZombieMale_AAB_HDRP.prefab` のコピーを `Assets/Resources/Models/Zombie.prefab` に置いている。
+- 歩くアニメーションはまだない(仮)。ゾンビはすべるように動く。
+
 ## 作る順番
 1. 試作1: 移動、視点切り替え、銃と剣、ゾンビ、ウェーブ(完了)
 2. 試作2: 資材集め、クラフト、拠点の建築、罠
