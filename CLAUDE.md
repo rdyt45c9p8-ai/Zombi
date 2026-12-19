@@ -31,13 +31,14 @@
 - 新しいプロジェクトを作ったときは、スクリプトを入れる前にこのパッケージが入っているか確認する。
 
 ## 描画パイプラインについて
-- 今のプロジェクトは **HDRP**(High Definition)を使っている。URPではない。
-- 素材を入れるときは、HDRP用のプレハブとマテリアルを選ぶ。URP用を入れると、ピンク色や白色になる。
-- HDRPは重いので、オンライン協力(2~4人)を考えてURPに変えるかどうかは、あとで決める(未決定)。
+- 描画は **URP**(Universal Render Pipeline)を使う。軽く、オンライン協力(2~4人)に向いていて、無料素材も対応しているものが多いため。
+- プロジェクトは「Universal 3D」テンプレートで作った `ゾンビサバイバル`。最初に作ったHDRPのプロジェクト `zombi サバイバル` は使わない(消さずに残してある)。
+- 素材を入れるときは、URP用のプレハブとマテリアルを選ぶ。HDRP用や古い描き方(Standard)用は、ピンク色や白色になる。
 
 ## 差し替え済みのモデル
 - `Zombie`: Asset Storeの無料素材「FREE Zombie Male AAB」(Studio New Punch、Standard Unity License)。
-  `Assets/ZombieMale_AAB/Prefabs/HDRP/ZombieMale_AAB_HDRP.prefab` のコピーを `Assets/Resources/Models/Zombie.prefab` に置いている。
+  `Assets/ZombieMale_AAB/Prefabs/URP/ZombieMale_AAB_URP.prefab` のコピーを `Assets/Resources/Models/Zombie.prefab` に置いている。
+  元のプレハブは腕や手など3か所に古い描き方のマテリアル(ZombieMale_Body_MAT_V1)が残っていてピンクになるので、コピーではURP用(ZombieMale_Body_MAT_URP)に差し替えてある。
 - 歩くアニメーションはまだない(仮)。ゾンビはすべるように動く。
 
 ## 作る順番
