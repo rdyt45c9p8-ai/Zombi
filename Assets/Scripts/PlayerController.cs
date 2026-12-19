@@ -15,6 +15,9 @@ public class PlayerController : MonoBehaviour
     public bool thirdPerson;
     public Vector3 thirdPersonOffset = new Vector3(0.7f, 0.35f, -3.4f);
     public bool uiOpen;   // クラフト画面などが開いている(マウスを出して、見回しを止める)
+    // 銃を覗いているときに WeaponSystem が変える
+    public float lookScale = 1f, moveScale = 1f;
+    public bool allowSprint = true;
 
     CharacterController cc;
     Health health;
@@ -68,7 +71,7 @@ public class PlayerController : MonoBehaviour
 
         if (CursorLocked)
         {
-            Vector2 look = GInput.Look();
+            Vector2 look = GInput.Look() * lookScale;
             yaw += look.x;
             pitch = Mathf.Clamp(pitch - look.y, -80f, 80f);
         }
@@ -78,7 +81,7 @@ public class PlayerController : MonoBehaviour
         Vector2 m = GInput.Move();
         Vector3 dir = transform.right * m.x + transform.forward * m.y;
         if (dir.sqrMagnitude > 1f) dir.Normalize();
-        float speed = GInput.Sprint() ? sprintSpeed : walkSpeed;
+        float speed = (GInput.Sprint() && allowSprint ? sprintSpeed : walkSpeed) * moveScale;
 
         if (cc.isGrounded && yVel < 0f) yVel = -2f;
         if (cc.isGrounded && GInput.JumpDown()) yVel = Mathf.Sqrt(jumpHeight * -2f * gravity);

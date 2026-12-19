@@ -16,7 +16,8 @@ public class ZombieAI : MonoBehaviour
     Transform player;
     Renderer[] rends;
     Color[] baseColors;
-    float nextAttack, flashEnd, nextGroan, steerUntil, yVel;
+    float nextAttack, flashEnd, nextGroan, steerUntil, yVel, slowUntil;
+    BuildPiece blockPiece;   // 行く手をふさいでいる拠点パーツ(壊しにいく)
     Vector3 steerDir, push;
     bool dead;
 
@@ -133,9 +134,20 @@ public class ZombieAI : MonoBehaviour
                 if (Time.time >= steerUntil)
                 {
                     steerDir = Steer(dir);
+                    blockPiece = PieceAhead(steerDir);
                     steerUntil = Time.time + 0.2f;
                 }
-                move = steerDir * speed;
+                if (blockPiece != null)
+                {
+                    // 壁やバリケードにふさがれていたら、たたいて壊す
+                    if (Time.time >= nextAttack)
+                    {
+                        nextAttack = Time.time + attackCooldown;
+                        blockPiece.Damage(attackDamage);
+                        SynthAudio.Play(SynthAudio.Hit, blockPiece.transform.position + Vector3.up, 0.5f);
+                    }
+                }
+                else move = steerDir * speed * (Time.time < slowUntil ? 0.4f : 1f);
             }
             if (steerDir.sqrMagnitude > 0.01f || dist <= attackRange)
             {
@@ -162,6 +174,18 @@ public class ZombieAI : MonoBehaviour
         yVel += -22f * Time.deltaTime;
         push = Vector3.Lerp(push, Vector3.zero, Time.deltaTime * 8f);
         cc.Move((move + push + Vector3.up * yVel) * Time.deltaTime);
+    }
+
+    // 罠を踏んだときなどに、しばらく遅くする
+    public void Slow(float seconds) { slowUntil = Mathf.Max(slowUntil, Time.time + seconds); }
+
+    // すぐ前に拠点パーツがあれば返す
+    BuildPiece PieceAhead(Vector3 d)
+    {
+        RaycastHit h;
+        Vector3 o = transform.position + Vector3.up * 0.9f;
+        if (!Physics.SphereCast(o, 0.35f, d, out h, 0.9f, ~0, QueryTriggerInteraction.Ignore)) return null;
+        return h.collider.GetComponentInParent<BuildPiece>();
     }
 
     // 建物などにぶつかりそうなら、避ける向きを探す(簡易版。NavMeshは今後対応)

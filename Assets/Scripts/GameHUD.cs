@@ -15,7 +15,9 @@ public class GameHUD : MonoBehaviour
     WeaponSystem ws;
     Inventory inv;
     Crafting craft;
+    BuildSystem build;
     GUIStyle style, buttonStyle;
+    static Texture2D scopeTex;
 
     void OnGUI()
     {
@@ -26,7 +28,8 @@ public class GameHUD : MonoBehaviour
         if (ws == null) ws = pc.GetComponent<WeaponSystem>();
         if (inv == null) inv = pc.GetComponent<Inventory>();
         if (craft == null) craft = pc.GetComponent<Crafting>();
-        if (health == null || ws == null || ws.weapons == null || inv == null || craft == null) return;
+        if (build == null) build = pc.GetComponent<BuildSystem>();
+        if (health == null || ws == null || ws.weapons == null || inv == null || craft == null || build == null) return;
 
         float u = Screen.height / 1080f;
         float W = Screen.width, H = Screen.height;
@@ -35,8 +38,14 @@ public class GameHUD : MonoBehaviour
         // ダメージ時の赤フラッシュ
         if (Time.time < dmgEnd) Fill(new Rect(0, 0, W, H), new Color(0.8f, 0f, 0f, Mathf.Clamp01((dmgEnd - Time.time) / 0.4f) * 0.35f));
 
-        // 照準
-        if (pc.CursorLocked && !health.IsDead)
+        // スコープを覗いているとき
+        if (ws.Scoped && !health.IsDead) DrawScope(W, H, u);
+
+        // 照準(覗いているときは照準器を使うので、小さな点だけにする。仮)
+        bool aiming = ws.AimAmount > 0.6f;
+        if (aiming && !ws.Scoped && pc.CursorLocked && !health.IsDead)
+            Fill(new Rect(W / 2f - 2f * u, H / 2f - 2f * u, 4f * u, 4f * u), new Color(1f, 0.3f, 0.2f, 0.9f));
+        if (!aiming && pc.CursorLocked && !health.IsDead)
         {
             Color c = Time.time < hitEnd ? (hitHead ? new Color(1f, 0.85f, 0.1f) : new Color(1f, 0.2f, 0.2f)) : new Color(1f, 1f, 1f, 0.85f);
             float gap = (Time.time < hitEnd ? 10f : 7f) * u, len = 11f * u, th = 2.5f * u;
@@ -83,15 +92,23 @@ public class GameHUD : MonoBehaviour
         // クラフト画面
         if (craft.IsOpen && !health.IsDead) DrawCraft(u, W, H);
 
+        // 建築モード
+        if (build.Active && !health.IsDead) DrawBuild(u, W, H);
+
         // お知らせ
         if (Time.time < toastEnd)
             Label(new Rect(0, 160 * u, W, 60 * u), toast, new Color(1f, 0.95f, 0.6f), 40 * u, TextAnchor.MiddleCenter);
 
         // 操作説明(最初の20秒)
         if (Time.time - gm.StartTime < 20f)
-            Label(new Rect(0, H - 50 * u, W, 40 * u),
-                "WASD Move / Shift Sprint / Space Jump / LMB Attack / R Reload / 1-6 or Wheel Weapon / E Pick up / Tab Craft / V View / Esc Cursor",
+        {
+            Label(new Rect(0, H - 78 * u, W, 34 * u),
+                "WASD Move / Shift Sprint / Space Jump / LMB Attack / RMB Aim / R Reload / 1-6 or Wheel Weapon",
                 new Color(1f, 1f, 1f, 0.8f), 22 * u, TextAnchor.MiddleCenter);
+            Label(new Rect(0, H - 46 * u, W, 34 * u),
+                "E Pick up / Tab Craft / B Build / V View / Esc Cursor",
+                new Color(1f, 1f, 1f, 0.8f), 22 * u, TextAnchor.MiddleCenter);
+        }
 
         // ゲームオーバー
         if (health.IsDead)
@@ -101,6 +118,63 @@ public class GameHUD : MonoBehaviour
             Label(new Rect(0, H / 2, W, 60 * u), "Wave " + gm.Wave + "   Kills " + gm.Kills, Color.white, 40 * u, TextAnchor.MiddleCenter);
             Label(new Rect(0, H / 2 + 70 * u, W, 60 * u), "Press R to restart", new Color(1f, 0.9f, 0.5f), 36 * u, TextAnchor.MiddleCenter);
         }
+    }
+
+    // スコープの画面: 丸の外を黒くして、十字線を引く
+    void DrawScope(float W, float H, float u)
+    {
+        if (scopeTex == null) scopeTex = MakeScopeTexture(256);
+        float size = H;
+        float x = (W - size) / 2f;
+        GUI.DrawTexture(new Rect(x, 0, size, size), scopeTex);
+        Fill(new Rect(0, 0, x + 1, H), Color.black);
+        Fill(new Rect(x + size - 1, 0, W - x - size + 1, H), Color.black);
+        Color line = new Color(0f, 0f, 0f, 0.9f);
+        float th = Mathf.Max(1f, 2f * u);
+        Fill(new Rect(x, H / 2f - th / 2f, size, th), line);
+        Fill(new Rect(W / 2f - th / 2f, 0, th, H), line);
+        Fill(new Rect(W / 2f - 3f * u, H / 2f - 3f * u, 6f * u, 6f * u), new Color(0.9f, 0.1f, 0.1f, 0.9f));
+    }
+
+    static Texture2D MakeScopeTexture(int n)
+    {
+        var t = new Texture2D(n, n, TextureFormat.RGBA32, false);
+        t.wrapMode = TextureWrapMode.Clamp;
+        var px = new Color32[n * n];
+        float c = (n - 1) / 2f, r = n * 0.48f;
+        for (int y = 0; y < n; y++)
+            for (int x = 0; x < n; x++)
+            {
+                float d = Mathf.Sqrt((x - c) * (x - c) + (y - c) * (y - c));
+                byte a = (byte)(Mathf.Clamp01((d - r) / 2f) * 255f);   // 丸のふちを少しぼかす
+                px[y * n + x] = new Color32(0, 0, 0, a);
+            }
+        t.SetPixels32(px);
+        t.Apply();
+        return t;
+    }
+
+    void DrawBuild(float u, float W, float H)
+    {
+        int n = build.pieces.Length;
+        float rowH = 40 * u, pw = 620 * u, ph = (60 + n * 40 + 44) * u;
+        float px = (W - pw) / 2f, py = H - ph - 100 * u;
+        Fill(new Rect(px, py, pw, ph), new Color(0f, 0f, 0f, 0.6f));
+        Label(new Rect(px, py + 8 * u, pw, 44 * u), "BUILD", Color.white, 32 * u, TextAnchor.MiddleCenter);
+        for (int i = 0; i < n; i++)
+        {
+            var p = build.pieces[i];
+            bool sel = i == build.Selected;
+            bool can = build.CanAfford(i);
+            float y = py + (60 + i * 40) * u;
+            if (sel) Fill(new Rect(px + 10 * u, y, pw - 20 * u, rowH), new Color(1f, 0.85f, 0.3f, 0.25f));
+            Color c = can ? Color.white : new Color(1f, 1f, 1f, 0.45f);
+            Label(new Rect(px + 24 * u, y, 280 * u, rowH), (i + 1) + "  " + p.name, c, 24 * u, TextAnchor.MiddleLeft);
+            Label(new Rect(px + 300 * u, y, 300 * u, rowH), BuildSystem.CostText(p),
+                can ? new Color(1f, 0.9f, 0.5f) : new Color(1f, 0.5f, 0.4f, 0.7f), 20 * u, TextAnchor.MiddleLeft);
+        }
+        Label(new Rect(px, py + ph - 40 * u, pw, 34 * u), "1-4 Select / LMB Place / Wheel Rotate / B Exit",
+            new Color(1f, 1f, 1f, 0.7f), 20 * u, TextAnchor.MiddleCenter);
     }
 
     void DrawCraft(float u, float W, float H)

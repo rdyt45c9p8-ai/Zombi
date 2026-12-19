@@ -15,6 +15,9 @@ public class WeaponSystem : MonoBehaviour
         public bool auto;
         public string modelName;   // Resources/Models/<modelName>.prefab があれば見た目を差し替える
         public Shape shape;
+        public float aimFov = 55f;  // 覗いたときの視野(小さいほど大きく見える)
+        public bool scope;          // スコープ付き(覗くとスコープの画面になる)
+        public Vector3 aimPos;      // 覗いたときの銃の位置(BuildModels で形から計算する)
         public GameObject model;
     }
 
@@ -23,11 +26,16 @@ public class WeaponSystem : MonoBehaviour
     public int current;
     public bool Reloading { get; private set; }
     public Weapon Current { get { return weapons[current]; } }
+    // 覗いている度合い(0 = 腰だめ、1 = 覗いている)
+    public float AimAmount { get; private set; }
+    // スコープを覗ききっている(HUDがスコープの画面を出す)
+    public bool Scoped { get { return AimAmount > 0.95f && Current.scope; } }
 
     PlayerController pc;
     Health health;
     Camera cam;
-    float nextFire, reloadEnd, kick;
+    BuildSystem build;
+    float nextFire, reloadEnd, kick, baseFov;
     Vector3 mountBasePos;
 
     void Awake()
@@ -36,19 +44,21 @@ public class WeaponSystem : MonoBehaviour
         // 数値はすべて仮(試作5で調整する)
         weapons = new Weapon[]
         {
-            new Weapon { name = "PISTOL", modelName = "Pistol", shape = Shape.Pistol, kind = Kind.Ranged,
+            new Weapon { name = "PISTOL", modelName = "Pistol", shape = Shape.Pistol, kind = Kind.Ranged, aimFov = 60f,
                          damage = 25f, range = 90f, cooldown = 0.22f, spread = 0.4f,
                          magSize = 12, ammoInMag = 12, reserve = 60, reloadTime = 1.2f },
-            new Weapon { name = "SHOTGUN", modelName = "Shotgun", shape = Shape.Shotgun, kind = Kind.Ranged,
+            new Weapon { name = "SHOTGUN", modelName = "Shotgun", shape = Shape.Shotgun, kind = Kind.Ranged, aimFov = 62f,
                          damage = 9f, range = 35f, cooldown = 0.9f, spread = 4f, pellets = 8,
                          magSize = 6, ammoInMag = 6, reserve = 24, reloadTime = 2.0f },
-            new Weapon { name = "ASSAULT RIFLE", modelName = "AssaultRifle", shape = Shape.Rifle, kind = Kind.Ranged,
+            // アサルトライフルはスコープ付き(素材の AR_45_Optic_Scope_9)
+            new Weapon { name = "ASSAULT RIFLE", modelName = "AssaultRifleScope", shape = Shape.Rifle, kind = Kind.Ranged,
+                         aimFov = 26f, scope = true,
                          damage = 18f, range = 110f, cooldown = 0.1f, spread = 0.7f, auto = true,
                          magSize = 30, ammoInMag = 30, reserve = 90, reloadTime = 1.8f },
-            new Weapon { name = "HEAVY RIFLE", modelName = "HeavyRifle", shape = Shape.Rifle, kind = Kind.Ranged,
+            new Weapon { name = "HEAVY RIFLE", modelName = "HeavyRifle", shape = Shape.Rifle, kind = Kind.Ranged, aimFov = 55f,
                          damage = 27f, range = 110f, cooldown = 0.14f, spread = 1.0f, auto = true,
                          magSize = 30, ammoInMag = 30, reserve = 60, reloadTime = 2.2f },
-            new Weapon { name = "MARKSMAN RIFLE", modelName = "MarksmanRifle", shape = Shape.Marksman, kind = Kind.Ranged,
+            new Weapon { name = "MARKSMAN RIFLE", modelName = "MarksmanRifle", shape = Shape.Marksman, kind = Kind.Ranged, aimFov = 45f,
                          damage = 70f, range = 160f, cooldown = 0.4f, spread = 0.1f,
                          magSize = 8, ammoInMag = 8, reserve = 24, reloadTime = 2.4f },
             new Weapon { name = "SWORD", modelName = "Sword", shape = Shape.Sword, kind = Kind.Melee,
@@ -61,6 +71,8 @@ public class WeaponSystem : MonoBehaviour
         pc = GetComponent<PlayerController>();
         health = GetComponent<Health>();
         cam = pc.cam;
+        build = GetComponent<BuildSystem>();
+        baseFov = cam.fieldOfView;
         mountBasePos = mount.localPosition;
         BuildModels();
         Switch(0);
@@ -84,6 +96,7 @@ public class WeaponSystem : MonoBehaviour
             {
                 if (w.kind == Kind.Ranged) FitGun(custom.transform, root.transform);
                 w.model = root;
+                SetAimPos(w);
                 continue;
             }
 
@@ -116,7 +129,20 @@ public class WeaponSystem : MonoBehaviour
                     break;
             }
             w.model = root;
+            SetAimPos(w);
         }
+    }
+
+    // 覗いたときの位置: 銃のいちばん上(照準器のあたり)が目の高さに来るように、真ん中へ寄せる(仮。見た目で調整する)
+    void SetAimPos(Weapon w)
+    {
+        w.aimPos = mountBasePos;
+        if (w.kind != Kind.Ranged) return;
+        Bounds b;
+        if (!LocalBounds(w.model.transform, w.model.transform, out b)) return;
+        float sightY = w.scope ? b.max.y - 0.035f : b.max.y - 0.012f;
+        float z = w.shape == Shape.Pistol ? 0.3f : 0.22f;
+        w.aimPos = new Vector3(0f, -sightY, z);
     }
 
     // 差し替えた銃の位置を、形の大きさから自動で合わせる(仮。見た目を見て調整する)
@@ -156,6 +182,7 @@ public class WeaponSystem : MonoBehaviour
     {
         current = i;
         Reloading = false;
+        AimAmount = 0f;
         kick = 0f;
         nextFire = Time.time + 0.2f;
         for (int k = 0; k < weapons.Length; k++)
@@ -170,7 +197,12 @@ public class WeaponSystem : MonoBehaviour
 
     void Update()
     {
-        if (health == null || health.IsDead) return;
+        if (health == null || health.IsDead) { SetAim(0f); return; }
+
+        // 建築モードの間は、武器をしまって何もしない
+        bool building = build != null && build.Active;
+        if (Current.model != null) Current.model.SetActive(!building && !Scoped);
+        if (building) { SetAim(0f); Reloading = false; return; }
 
         int slot = GInput.SlotDown();
         if (slot > 0 && slot <= weapons.Length && slot - 1 != current) Switch(slot - 1);
@@ -182,6 +214,10 @@ public class WeaponSystem : MonoBehaviour
         if (GInput.ReloadDown()) StartReload();
 
         var w = Current;
+        // 右クリックを押している間、照準器(スコープ)を覗く
+        bool wantAim = GInput.AimHeld() && w.kind == Kind.Ranged && !Reloading && pc.CursorLocked;
+        SetAim(Mathf.MoveTowards(AimAmount, wantAim ? 1f : 0f, Time.deltaTime * 7f));
+
         bool wantFire = w.auto ? GInput.FireHeld() : GInput.FireDown();
         if (wantFire && pc.CursorLocked && Time.time >= nextFire && !Reloading)
         {
@@ -192,15 +228,30 @@ public class WeaponSystem : MonoBehaviour
         AnimateMount(w);
     }
 
+    // 覗く度合いに合わせて、視野、見回しの速さ、歩く速さを変える
+    void SetAim(float a)
+    {
+        AimAmount = a;
+        float fov = Mathf.Lerp(baseFov, Current.aimFov, a);
+        if (cam != null) cam.fieldOfView = fov;
+        if (pc != null)
+        {
+            pc.lookScale = baseFov > 0f ? fov / baseFov : 1f;
+            pc.moveScale = Mathf.Lerp(1f, 0.55f, a);
+            pc.allowSprint = a < 0.1f;
+        }
+    }
+
     void AnimateMount(Weapon w)
     {
         kick = Mathf.MoveTowards(kick, 0f, Time.deltaTime * (w.kind == Kind.Melee ? 4f : 9f));
-        Vector3 pos = mountBasePos;
+        Vector3 pos = Vector3.Lerp(mountBasePos, w.aimPos, AimAmount);
         Quaternion rot = Quaternion.identity;
         if (w.kind == Kind.Ranged)
         {
-            pos += new Vector3(0f, 0f, -0.15f) * kick;
-            rot = Quaternion.Euler(-10f * kick, 0f, 0f);
+            float k = kick * Mathf.Lerp(1f, 0.35f, AimAmount);   // 覗いているときは反動の動きを小さく
+            pos += new Vector3(0f, 0f, -0.15f) * k;
+            rot = Quaternion.Euler(-10f * k, 0f, 0f);
         }
         else
         {
@@ -251,10 +302,12 @@ public class WeaponSystem : MonoBehaviour
         SynthAudio.Play(w.pellets > 1 ? SynthAudio.Shotgun : SynthAudio.Gun, cam.transform.position, 0.8f);
 
         Vector3 muzzle = mount.position + mount.forward * 0.5f;
+        // 覗いているときは弾が散らばりにくい(ショットガンは少しだけ)
+        float spread = w.spread * Mathf.Lerp(1f, w.pellets > 1 ? 0.7f : 0.25f, AimAmount);
         bool anyHit = false, anyHead = false;
         for (int i = 0; i < w.pellets; i++)
         {
-            Quaternion jitter = Quaternion.Euler(Random.Range(-w.spread, w.spread), Random.Range(-w.spread, w.spread), 0f);
+            Quaternion jitter = Quaternion.Euler(Random.Range(-spread, spread), Random.Range(-spread, spread), 0f);
             Vector3 dir = cam.transform.rotation * jitter * Vector3.forward;
             Vector3 end;
             RaycastHit hit;

@@ -17,7 +17,7 @@
 - 効果音は今は自動生成の仮の音(SynthAudio.cs)。あとで本物の音に差し替える。
 
 ## 現在の状態(試作1)
-- `Assets/Scripts` に入っているもの(GitHubのリポジトリにも同じものを入れてある): GameBootstrap(街とプレイヤーの自動生成)、PlayerController、WeaponSystem、ZombieAI、GameManager(ウェーブ)、GameHUD、GInput、Health、Prim、SynthAudio、Inventory(資材)、ResourcePickup(落ちている資材)、Crafting(クラフト)。
+- `Assets/Scripts` に入っているもの(GitHubのリポジトリにも同じものを入れてある): GameBootstrap(街とプレイヤーの自動生成)、PlayerController、WeaponSystem、ZombieAI、GameManager(ウェーブ)、GameHUD、GInput、Health、Prim、SynthAudio、Inventory(資材)、ResourcePickup(落ちている資材)、Crafting(クラフト)、BuildSystem(建築)、BuildPiece(置いた壁や罠)。
 - `Assets/Editor` に入っているもの: SetupWeaponModels(銃の素材を Resources/Models にコピーする道具)。
 - どのシーンでも再生ボタンだけで遊べる(必要なものはスクリプトが自動で生成する)。
 - 入力は新Input Systemと旧Input Managerのどちらでも動くよう GInput.cs にまとめてある。入力は必ずここを通す。
@@ -54,6 +54,8 @@
 - 武器の並びと数値は WeaponSystem.Awake にある。数値は仮。
 - 武器の番号(0~4)は Crafting の弾のレシピで使っているので、並びを変えるときは Crafting も直す。
 - 見た目は Weapon.modelName の名前で `Resources/Models` から読む。ないときは仮の四角い形(Weapon.shape)になる。
+- 右クリックを押している間、照準器を覗く(視野が狭くなり、弾が散らばりにくく、歩くのが遅くなる)。覗いたときの銃の位置は WeaponSystem.SetAimPos が銃の形のいちばん上から計算している(仮。見た目で調整する)。
+- アサルトライフルはスコープ付き(素材の `Prefabs/Alternatives/AR_45_Optic_Scope_9` を `AssaultRifleScope` としてコピー)。覗ききると銃を隠して、HUDがスコープの画面を出す。ほかの銃はアイアンサイト。
 
 ## 試作2(作業中)
 - 1回目(済み): 資材集めとクラフト。
@@ -62,7 +64,14 @@
   - Tab でクラフト画面を開き、ボタンで作る。今作れるのは弾4種類、包帯、救急キット。最初から少し資材を持っている(仮)。
   - 資材の見た目は `Resources/Models` に `Scrap` `Wood` `Cloth` `Powder` を置くと差し替わる。
   - オンライン化に向けて、資材の数は Inventory、作るのは Crafting.TryCraft にまとめてある(あとでホストに頼む形にする)。
-- 次にやること: 拠点パーツ(木材を使うバリケードなど)、罠、武器のアタッチメントのクラフト。
+- 2回目(済み): 拠点の建築と罠。
+  - B で建築モード。1~4 で選ぶ、ホイールで90度回す、左クリックで置く。建築モードの間は武器をしまう。
+  - 置けるもの: 低い壁(木材2)、木の壁(木材4)、金属の壁(金属くず4、木材2)、トゲの罠(木材2、金属くず2)。大きさ、体力、材料は仮。
+  - 置く場所の見本は緑(置ける)か赤(置けない)の箱。地面の上だけに置ける。
+  - ゾンビは、行く手を壁にふさがれるとたたいて壊す。罠は上を通ったゾンビにダメージを与えて遅くし、使うたびに回数が減る。
+  - 見た目は `Resources/Models` に `LowCover` `WoodWall` `MetalWall` `SpikeTrap` を置くと差し替わる。
+  - 置くのは BuildSystem.TryPlace にまとめてある(あとでホストに頼む形にする)。
+- 次にやること: 武器のアタッチメントのクラフト(スコープや赤い点の照準器を付け替える)、扉、壊れた壁の修理。
 
 ## 作る順番
 1. 試作1: 移動、視点切り替え、銃と剣、ゾンビ、ウェーブ(完了)

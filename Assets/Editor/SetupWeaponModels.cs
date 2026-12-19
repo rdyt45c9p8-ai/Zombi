@@ -8,17 +8,18 @@ using UnityEngine;
 [InitializeOnLoad]
 public static class SetupWeaponModels
 {
-    const string Src = "Assets/ModularWeaponsStarter/Prefabs/Weapons/";
+    const string Src = "Assets/ModularWeaponsStarter/Prefabs/";
     const string Dst = "Assets/Resources/Models/";
 
     // 元の素材の名前 → ゲームで使う名前(WeaponSystem の modelName と同じ)
     static readonly string[,] Pairs =
     {
-        { "Pistol_9",   "Pistol" },
-        { "Shotgun_10", "Shotgun" },
-        { "AR_45",      "AssaultRifle" },
-        { "AR_16",      "HeavyRifle" },
-        { "AR_43",      "MarksmanRifle" },
+        { "Weapons/Pistol_9",   "Pistol" },
+        { "Weapons/Shotgun_10", "Shotgun" },
+        { "Weapons/AR_45",      "AssaultRifle" },          // スコープなし(今は使っていない)
+        { "Alternatives/AR_45_Optic_Scope_9", "AssaultRifleScope" },   // スコープ付き
+        { "Weapons/AR_16",      "HeavyRifle" },
+        { "Weapons/AR_43",      "MarksmanRifle" },
     };
 
     static SetupWeaponModels()

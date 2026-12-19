@@ -23,11 +23,13 @@ public static class GInput
     public static bool Sprint() { return K != null && K.leftShiftKey.isPressed; }
     public static bool FireDown() { return M != null && M.leftButton.wasPressedThisFrame; }
     public static bool FireHeld() { return M != null && M.leftButton.isPressed; }
+    public static bool AimHeld() { return M != null && M.rightButton.isPressed; }
     public static bool ReloadDown() { return K != null && K.rKey.wasPressedThisFrame; }
     public static bool ViewToggleDown() { return K != null && K.vKey.wasPressedThisFrame; }
     public static bool EscapeDown() { return K != null && K.escapeKey.wasPressedThisFrame; }
     public static bool InteractDown() { return K != null && K.eKey.wasPressedThisFrame; }
     public static bool CraftToggleDown() { return K != null && K.tabKey.wasPressedThisFrame; }
+    public static bool BuildToggleDown() { return K != null && K.bKey.wasPressedThisFrame; }
     public static float Scroll() { return M != null ? M.scroll.ReadValue().y : 0f; }
     public static int SlotDown()
     {
@@ -47,11 +49,13 @@ public static class GInput
     public static bool Sprint() { return Input.GetKey(KeyCode.LeftShift); }
     public static bool FireDown() { return Input.GetMouseButtonDown(0); }
     public static bool FireHeld() { return Input.GetMouseButton(0); }
+    public static bool AimHeld() { return Input.GetMouseButton(1); }
     public static bool ReloadDown() { return Input.GetKeyDown(KeyCode.R); }
     public static bool ViewToggleDown() { return Input.GetKeyDown(KeyCode.V); }
     public static bool EscapeDown() { return Input.GetKeyDown(KeyCode.Escape); }
     public static bool InteractDown() { return Input.GetKeyDown(KeyCode.E); }
     public static bool CraftToggleDown() { return Input.GetKeyDown(KeyCode.Tab); }
+    public static bool BuildToggleDown() { return Input.GetKeyDown(KeyCode.B); }
     public static float Scroll() { return Input.mouseScrollDelta.y; }
     public static int SlotDown()
     {
