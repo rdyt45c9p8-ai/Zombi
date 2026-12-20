@@ -65,6 +65,23 @@ public class GameBootstrap : MonoBehaviour
         sys.AddComponent<GameHUD>();
     }
 
+    // 差し替えたキャラクターを、背の高さ height にそろえ、足を地面に、真ん中を足元に合わせる(仮。素材は前が+Zの前提)
+    static void FitCharacter(Transform model, float height)
+    {
+        var rends = model.GetComponentsInChildren<Renderer>();
+        if (rends.Length == 0) return;
+        Bounds b = rends[0].bounds;
+        foreach (var r in rends) b.Encapsulate(r.bounds);
+        if (b.size.y < 0.01f) return;
+        float k = height / b.size.y;
+        // 大きさを変えると、足元の点は「元の位置 + (足元 - 元の位置) × k」に動く。そこが親の位置に来るようにずらす
+        Vector3 pivot = model.position;
+        Vector3 feet = new Vector3(b.center.x, b.min.y, b.center.z);
+        model.localScale *= k;
+        Vector3 feetAfter = pivot + (feet - pivot) * k;
+        model.position += model.parent.position - feetAfter;
+    }
+
     void BuildPlayer(Transform rt)
     {
         var player = new GameObject("Player");
@@ -77,12 +94,17 @@ public class GameBootstrap : MonoBehaviour
         var health = player.AddComponent<Health>();
         health.Init(100f);
 
-        // 三人称で見えるキャラクター(仮)
+        // 三人称で見えるキャラクター。Resources/Models/Player があればそれを使う(スキン)。なければ仮の形
         var body = new GameObject("Body");
         body.transform.SetParent(player.transform, false);
-        Prim.Make(PrimitiveType.Capsule, "Torso", new Color(0.2f, 0.3f, 0.5f), body.transform, new Vector3(0f, 0.9f, 0f), new Vector3(0.7f, 0.85f, 0.7f));
-        Prim.Make(PrimitiveType.Sphere, "Head", new Color(0.85f, 0.7f, 0.6f), body.transform, new Vector3(0f, 1.75f, 0f), Vector3.one * 0.38f);
-        Prim.Make(PrimitiveType.Cube, "Backpack", new Color(0.25f, 0.2f, 0.12f), body.transform, new Vector3(0f, 1.1f, -0.4f), new Vector3(0.5f, 0.6f, 0.25f));
+        var skin = Prim.TryLoadModel("Player", body.transform);
+        if (skin != null) FitCharacter(skin.transform, 1.8f);
+        else
+        {
+            Prim.Make(PrimitiveType.Capsule, "Torso", new Color(0.2f, 0.3f, 0.5f), body.transform, new Vector3(0f, 0.9f, 0f), new Vector3(0.7f, 0.85f, 0.7f));
+            Prim.Make(PrimitiveType.Sphere, "Head", new Color(0.85f, 0.7f, 0.6f), body.transform, new Vector3(0f, 1.75f, 0f), Vector3.one * 0.38f);
+            Prim.Make(PrimitiveType.Cube, "Backpack", new Color(0.25f, 0.2f, 0.12f), body.transform, new Vector3(0f, 1.1f, -0.4f), new Vector3(0.5f, 0.6f, 0.25f));
+        }
 
         var pivot = new GameObject("CameraPivot");
         pivot.transform.SetParent(player.transform, false);

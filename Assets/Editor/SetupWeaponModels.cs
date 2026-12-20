@@ -1,7 +1,7 @@
 using UnityEditor;
 using UnityEngine;
 
-// 銃の素材(LOW POLY MODULAR WEAPON BUNDLE)のプレハブを、Resources/Models に
+// 銃の素材(LOW POLY MODULAR WEAPON BUNDLE)とキャラクターの素材のプレハブを、Resources/Models に
 // ゲームが読む名前でコピーする道具。Unityがスクリプトを読み込むたびに確認し、
 // まだないものだけコピーする(すでにあるものは上書きしない)。
 // メニューの Tools → Setup Weapon Models からも動かせる。
@@ -29,6 +29,13 @@ public static class SetupWeaponModels
         { "Components/Optic_Scope_9",      "AttachScope" },   // ライフルに付けるスコープ
     };
 
+    // ほかの素材(元の場所はフルパス)→ ゲームで使う名前
+    static readonly string[,] Others =
+    {
+        // プレイヤーのスキン: Low Poly Character Series 1 SWAT(CASTLE BRAVO)。色ちがいは _1~_4
+        { "Assets/Low Poly Character Series 1_SWAT/Prefabs/Characters/Character_SWAT_A_1", "Player" },
+    };
+
     static SetupWeaponModels()
     {
         EditorApplication.delayCall += () => Run(false);
@@ -44,20 +51,21 @@ public static class SetupWeaponModels
         if (!AssetDatabase.IsValidFolder("Assets/Resources/Models")) AssetDatabase.CreateFolder("Assets/Resources", "Models");
 
         int copied = 0;
-        for (int i = 0; i < Pairs.GetLength(0); i++)
+        int n = Pairs.GetLength(0);
+        for (int i = 0; i < n + Others.GetLength(0); i++)
         {
-            string from = Src + Pairs[i, 0] + ".prefab";
-            string to = Dst + Pairs[i, 1] + ".prefab";
+            string from = i < n ? Src + Pairs[i, 0] + ".prefab" : Others[i - n, 0] + ".prefab";
+            string to = Dst + (i < n ? Pairs[i, 1] : Others[i - n, 1]) + ".prefab";
             if (AssetDatabase.LoadAssetAtPath<GameObject>(to) != null) continue;
             if (AssetDatabase.LoadAssetAtPath<GameObject>(from) == null)
             {
-                if (verbose) Debug.LogWarning("銃の素材が見つかりません: " + from);
+                if (verbose) Debug.LogWarning("素材が見つかりません: " + from);
                 continue;
             }
             if (AssetDatabase.CopyAsset(from, to)) copied++;
             else Debug.LogWarning("コピーできませんでした: " + from);
         }
-        if (copied > 0) Debug.Log("銃のモデルを " + copied + " 個、Resources/Models に入れました");
-        else if (verbose) Debug.Log("銃のモデルはもう入っています");
+        if (copied > 0) Debug.Log("モデルを " + copied + " 個、Resources/Models に入れました");
+        else if (verbose) Debug.Log("モデルはもう入っています");
     }
 }

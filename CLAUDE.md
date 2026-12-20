@@ -42,6 +42,9 @@
   元のプレハブは腕や手など3か所に古い描き方のマテリアル(ZombieMale_Body_MAT_V1)が残っていてピンクになるので、コピーではURP用(ZombieMale_Body_MAT_URP)に差し替えてある。
   `Assets/ZombieMale_AAB/Model/Materials/URP` のマテリアル6個は、シェーダーをURP/Litに、キーワードをURP用に直してある(HDRPのプロジェクトから移したときにHDRP用に変わっていたため)。シャツとズボンは切り抜き(Alpha Clipping)を使う。素材を入れ直したときは、ピンクや白にならないか確認する。
 - 歩くアニメーションはまだない(仮)。ゾンビはすべるように動く。
+- `Player`(プレイヤーのスキン): Asset Storeの無料素材「Low Poly Character Series 1 SWAT」(CASTLE BRAVO)。中にURP用の部品 `Low Poly Character Series 1_SWAT_URP.unitypackage` がある。
+  SetupWeaponModels が `Prefabs/Characters/Character_SWAT_A_1` を `Resources/Models/Player` にコピーする(色ちがいは _1~_4)。
+  GameBootstrap.FitCharacter が背の高さを1.8mにそろえ、足を地面に合わせる(仮)。三人称のときだけ見える。動きのアニメーションはまだない(仮)。
 - 銃: Asset Storeの無料素材「LOW POLY MODULAR WEAPON BUNDLE - STARTER PACK」(URP専用、Standard Unity Asset Store EULA)。`Assets/ModularWeaponsStarter` に入っている。
   `Assets/Editor/SetupWeaponModels.cs` が、`Prefabs/Weapons` の5つを `Resources/Models` にゲーム用の名前でコピーする(ないものだけ。メニュー Tools → Setup Weapon Models でも動く)。
   Pistol_9 → `Pistol`、Shotgun_10 → `Shotgun`、AR_45 → `AssaultRifle`、AR_16 → `HeavyRifle`、AR_43 → `MarksmanRifle`。
