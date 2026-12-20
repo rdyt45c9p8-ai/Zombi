@@ -44,10 +44,10 @@ public class BuildSystem : MonoBehaviour
         // 置けるもの(大きさ、体力、材料はすべて仮)
         pieces = new Piece[]
         {
-            P("Low cover", "LowCover", new Vector3(2f, 1f, 0.4f), wood, 80f, false, new[] { Res.Wood }, new[] { 2 }),
-            P("Wood wall", "WoodWall", new Vector3(3f, 2.2f, 0.3f), wood, 150f, false, new[] { Res.Wood }, new[] { 4 }),
-            P("Metal wall", "MetalWall", new Vector3(3f, 2.6f, 0.25f), metal, 400f, false, new[] { Res.Scrap, Res.Wood }, new[] { 4, 2 }),
-            P("Spike trap", "SpikeTrap", new Vector3(2f, 0.25f, 2f), dark, 30f, true, new[] { Res.Wood, Res.Scrap }, new[] { 2, 2 }),
+            P("低い壁", "LowCover", new Vector3(2f, 1f, 0.4f), wood, 80f, false, new[] { Res.Wood }, new[] { 2 }),
+            P("木の壁", "WoodWall", new Vector3(3f, 2.2f, 0.3f), wood, 150f, false, new[] { Res.Wood }, new[] { 4 }),
+            P("金属の壁", "MetalWall", new Vector3(3f, 2.6f, 0.25f), metal, 400f, false, new[] { Res.Scrap, Res.Wood }, new[] { 4, 2 }),
+            P("トゲの罠", "SpikeTrap", new Vector3(2f, 0.25f, 2f), dark, 30f, true, new[] { Res.Wood, Res.Scrap }, new[] { 2, 2 }),
         };
     }
 
@@ -103,7 +103,7 @@ public class BuildSystem : MonoBehaviour
         if (pc.CursorLocked && GInput.FireDown())
         {
             if (CanPlaceNow) TryPlace(Selected, placePos, placeRot);
-            else if (!CanAfford(Selected)) GameHUD.Toast("Not enough materials", 1.2f);
+            else if (!CanAfford(Selected)) GameHUD.Toast("材料が足りない", 1.2f);
         }
     }
 
@@ -112,7 +112,7 @@ public class BuildSystem : MonoBehaviour
         if (Active == on) return;
         Active = on;
         if (ghost != null) ghost.SetActive(false);
-        if (on) GameHUD.Toast("Build mode", 1f);
+        if (on) GameHUD.Toast("建築モード", 1f);
     }
 
     // 置く場所の見本(緑 = 置ける、赤 = 置けない)。仮の箱

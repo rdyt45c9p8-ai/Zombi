@@ -26,7 +26,7 @@ public class LootSpot : MonoBehaviour
     public static LootSpot AddTo(GameObject go, string kind)
     {
         var s = go.AddComponent<LootSpot>();
-        s.label = kind;
+        s.label = LabelOf(kind);
         s.key = SaveSystem.Key(go.transform.position);
         if (SaveSystem.Searched.Contains(s.key)) s.MarkSearched();   // ロードしたゲームで、もう探した場所
         switch (kind)
@@ -42,6 +42,20 @@ public class LootSpot : MonoBehaviour
     }
 
     void Awake() { col = GetComponent<Collider>(); }
+
+    // 画面に出す名前
+    static string LabelOf(string kind)
+    {
+        switch (kind)
+        {
+            case "crate": return "木箱";
+            case "shed": return "物置";
+            case "cabin": return "小屋";
+            case "barn": return "納屋";
+            case "tractor": return "トラクター";
+            default: return "車";
+        }
+    }
 
     // 探したところは暗くする
     void MarkSearched()
@@ -78,7 +92,7 @@ public class LootSpot : MonoBehaviour
     {
         MarkSearched();
         SaveSystem.Searched.Add(key);
-        if (Random.value < 0.2f) return "Nothing useful in the " + label;
+        if (Random.value < 0.2f) return label + "には何もなかった";
 
         int kinds = Random.Range(1, 4);
         string got = "";
@@ -89,6 +103,6 @@ public class LootSpot : MonoBehaviour
             inv.Add(t, n);
             got += (got.Length > 0 ? ", " : "") + Inventory.Names[(int)t] + " x" + n;
         }
-        return "Found: " + got;
+        return "見つけた: " + got;
     }
 }

@@ -60,24 +60,24 @@ public class WeaponSystem : MonoBehaviour
         // 数値はすべて仮(試作5で調整する)
         weapons = new Weapon[]
         {
-            new Weapon { name = "PISTOL", modelName = "Pistol", kitName = "PistolKit", shape = Shape.Pistol, kind = Kind.Ranged, aimFov = 60f,
+            new Weapon { name = "ピストル", modelName = "Pistol", kitName = "PistolKit", shape = Shape.Pistol, kind = Kind.Ranged, aimFov = 60f,
                          damage = 25f, range = 90f, cooldown = 0.22f, spread = 0.4f,
                          magSize = 12, ammoInMag = 12, reserve = 60, reloadTime = 1.2f },
-            new Weapon { name = "SHOTGUN", modelName = "Shotgun", kitName = "ShotgunKit", shape = Shape.Shotgun, kind = Kind.Ranged, aimFov = 62f,
+            new Weapon { name = "ショットガン", modelName = "Shotgun", kitName = "ShotgunKit", shape = Shape.Shotgun, kind = Kind.Ranged, aimFov = 62f,
                          damage = 9f, range = 35f, cooldown = 0.9f, spread = 4f, pellets = 8,
                          magSize = 6, ammoInMag = 6, reserve = 24, reloadTime = 2.0f },
             // スコープはアタッチメントとしてクラフトで付ける(ライフルだけ)
-            new Weapon { name = "ASSAULT RIFLE", modelName = "AssaultRifle", kitName = "AssaultRifleKit", shape = Shape.Rifle, kind = Kind.Ranged,
+            new Weapon { name = "アサルトライフル", modelName = "AssaultRifle", kitName = "AssaultRifleKit", shape = Shape.Rifle, kind = Kind.Ranged,
                          aimFov = 52f,
                          damage = 18f, range = 110f, cooldown = 0.1f, spread = 0.7f, auto = true,
                          magSize = 30, ammoInMag = 30, reserve = 90, reloadTime = 1.8f },
-            new Weapon { name = "HEAVY RIFLE", modelName = "HeavyRifle", kitName = "HeavyRifleKit", shape = Shape.Rifle, kind = Kind.Ranged, aimFov = 55f,
+            new Weapon { name = "ヘビーライフル", modelName = "HeavyRifle", kitName = "HeavyRifleKit", shape = Shape.Rifle, kind = Kind.Ranged, aimFov = 55f,
                          damage = 27f, range = 110f, cooldown = 0.14f, spread = 1.0f, auto = true,
                          magSize = 30, ammoInMag = 30, reserve = 60, reloadTime = 2.2f },
-            new Weapon { name = "MARKSMAN RIFLE", modelName = "MarksmanRifle", kitName = "MarksmanRifleKit", shape = Shape.Marksman, kind = Kind.Ranged, aimFov = 45f,
+            new Weapon { name = "マークスマンライフル", modelName = "MarksmanRifle", kitName = "MarksmanRifleKit", shape = Shape.Marksman, kind = Kind.Ranged, aimFov = 45f,
                          damage = 70f, range = 160f, cooldown = 0.4f, spread = 0.1f,
                          magSize = 8, ammoInMag = 8, reserve = 24, reloadTime = 2.4f },
-            new Weapon { name = "SWORD", modelName = "Sword", shape = Shape.Sword, kind = Kind.Melee,
+            new Weapon { name = "剣", modelName = "Sword", shape = Shape.Sword, kind = Kind.Melee,
                          damage = 45f, range = 2.4f, cooldown = 0.55f },
         };
     }
@@ -286,10 +286,10 @@ public class WeaponSystem : MonoBehaviour
     // アタッチメントを付けられないときの理由(付けられるときは null)
     public string AttachBlocker(int weaponIndex, WeaponAttachments.Att a)
     {
-        if (weaponIndex < 0 || weaponIndex >= weapons.Length) return "No weapon";
+        if (weaponIndex < 0 || weaponIndex >= weapons.Length) return "武器がない";
         var w = weapons[weaponIndex];
-        if (w.kind != Kind.Ranged || !w.attOk[(int)a]) return "Not for " + w.name;
-        if (w.Has(a)) return "Already on " + w.name;
+        if (w.kind != Kind.Ranged || !w.attOk[(int)a]) return w.name + "には付けられない";
+        if (w.Has(a)) return w.name + "にもう付いている";
         return null;
     }
 
@@ -332,11 +332,15 @@ public class WeaponSystem : MonoBehaviour
         if (Current.model != null) Current.model.SetActive(!building && !Scoped);
         if (building) { SetAim(0f); Reloading = false; return; }
 
-        int slot = GInput.SlotDown();
-        if (slot > 0 && slot <= weapons.Length && slot - 1 != current) Switch(slot - 1);
-        float scroll = GInput.Scroll();
-        if (scroll > 0.1f) Switch((current + 1) % weapons.Length);
-        else if (scroll < -0.1f) Switch((current + weapons.Length - 1) % weapons.Length);
+        // クラフト画面などを開いている間は、ホイールと数字キーで武器を替えない(ホイールは画面のスクロールに使う)
+        if (!pc.uiOpen)
+        {
+            int slot = GInput.SlotDown();
+            if (slot > 0 && slot <= weapons.Length && slot - 1 != current) Switch(slot - 1);
+            float scroll = GInput.Scroll();
+            if (scroll > 0.1f) Switch((current + 1) % weapons.Length);
+            else if (scroll < -0.1f) Switch((current + weapons.Length - 1) % weapons.Length);
+        }
 
         if (Reloading && Time.time >= reloadEnd) FinishReload();
         if (GInput.ReloadDown()) StartReload();

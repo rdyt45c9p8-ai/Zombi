@@ -20,6 +20,7 @@ public class GameHUD : MonoBehaviour
     Looting loot;
     bool showMap;
     float fpsSmooth = 60f;
+    Vector2 craftScroll;
 
     // 入力は Update で読む(OnGUI は1フレームに何回も呼ばれるため)
     void Update()
@@ -45,7 +46,7 @@ public class GameHUD : MonoBehaviour
 
         float u = Screen.height / 1080f * Settings.UiScale;
         float W = Screen.width, H = Screen.height;
-        if (style == null) { style = new GUIStyle(GUI.skin.label); style.fontStyle = FontStyle.Bold; }
+        if (style == null) { style = new GUIStyle(GUI.skin.label); style.fontStyle = FontStyle.Bold; style.font = MenuUI.JpFont; }
 
         // ダメージ時の赤フラッシュ
         if (Time.time < dmgEnd) Fill(new Rect(0, 0, W, H), new Color(0.8f, 0f, 0f, Mathf.Clamp01((dmgEnd - Time.time) / 0.4f) * 0.35f));
@@ -77,22 +78,22 @@ public class GameHUD : MonoBehaviour
         // スタミナ(体力バーのすぐ下)、空腹とのどの渇き(上)、感染
         Fill(new Rect(44 * u, H - 52 * u, 392 * u, 8 * u), new Color(0, 0, 0, 0.6f));
         Fill(new Rect(44 * u, H - 52 * u, 392 * u * Mathf.Clamp01(sv.stamina / sv.max), 8 * u), sv.CanSprint ? new Color(0.95f, 0.85f, 0.3f) : new Color(0.6f, 0.5f, 0.3f));
-        Bar(new Rect(40 * u, H - 175 * u, 195 * u, 28 * u), "FOOD", sv.hunger / sv.max, Inventory.Colors[(int)Res.Food], u);
-        Bar(new Rect(245 * u, H - 175 * u, 195 * u, 28 * u), "WATER", sv.thirst / sv.max, Inventory.Colors[(int)Res.Water], u);
+        Bar(new Rect(40 * u, H - 175 * u, 195 * u, 28 * u), "食べ物", sv.hunger / sv.max, Inventory.Colors[(int)Res.Food], u);
+        Bar(new Rect(245 * u, H - 175 * u, 195 * u, 28 * u), "水", sv.thirst / sv.max, Inventory.Colors[(int)Res.Water], u);
         float sx = 40f;
         if (sv.bleeding)
         {
-            Label(new Rect(sx * u, H - 215 * u, 200 * u, 36 * u), "BLEEDING", new Color(1f, 0.25f, 0.2f), 28 * u, TextAnchor.MiddleLeft);
+            Label(new Rect(sx * u, H - 215 * u, 200 * u, 36 * u), "出血中", new Color(1f, 0.25f, 0.2f), 28 * u, TextAnchor.MiddleLeft);
             sx += 180f;
         }
         if (sv.infected)
-            Label(new Rect(sx * u, H - 215 * u, 200 * u, 36 * u), "INFECTED", new Color(0.5f, 1f, 0.3f), 28 * u, TextAnchor.MiddleLeft);
+            Label(new Rect(sx * u, H - 215 * u, 200 * u, 36 * u), "感染中", new Color(0.5f, 1f, 0.3f), 28 * u, TextAnchor.MiddleLeft);
 
         // 見つかっているか(歩き回るゾンビに追われていると SPOTTED)、しゃがんでいるか
         if (ZombieAI.RoamersHunting() > 0)
-            Label(new Rect(40 * u, H - 255 * u, 400 * u, 36 * u), "SPOTTED", new Color(1f, 0.3f, 0.2f), 28 * u, TextAnchor.MiddleLeft);
+            Label(new Rect(40 * u, H - 255 * u, 400 * u, 36 * u), "見つかった!", new Color(1f, 0.3f, 0.2f), 28 * u, TextAnchor.MiddleLeft);
         else if (pc.IsCrouching)
-            Label(new Rect(40 * u, H - 255 * u, 400 * u, 36 * u), "CROUCHING - hidden", new Color(0.7f, 0.85f, 0.75f), 24 * u, TextAnchor.MiddleLeft);
+            Label(new Rect(40 * u, H - 255 * u, 400 * u, 36 * u), "しゃがみ中(見つかりにくい)", new Color(0.7f, 0.85f, 0.75f), 24 * u, TextAnchor.MiddleLeft);
 
         // 武器・弾
         var w = ws.Current;
@@ -103,21 +104,21 @@ public class GameHUD : MonoBehaviour
         if (atts.Length > 0)
             Label(new Rect(W - 640 * u, H - 186 * u, 600 * u, 34 * u), atts, new Color(0.6f, 0.9f, 1f), 22 * u, TextAnchor.MiddleRight);
         string ammo = w.kind == WeaponSystem.Kind.Ranged ? w.ammoInMag + " / " + w.reserve : "-";
-        if (ws.Reloading) ammo = "RELOADING";
+        if (ws.Reloading) ammo = "リロード中";
         Label(new Rect(W - 440 * u, H - 100 * u, 400 * u, 60 * u), ammo, new Color(1f, 0.9f, 0.5f), 48 * u, TextAnchor.MiddleRight);
 
         // ウェーブ情報
-        string info = "WAVE " + gm.Wave + "    KILLS " + gm.Kills;
+        string info = "ウェーブ " + gm.Wave + "    倒した数 " + gm.Kills;
         Label(new Rect(40 * u, 30 * u, 700 * u, 44 * u), info, Color.white, 32 * u, TextAnchor.MiddleLeft);
-        string zs = gm.InBreak ? "Next wave in " + Mathf.CeilToInt(gm.BreakRemaining) + "s" : "Zombies left: " + (ZombieAI.Alive + gm.ToSpawn);
+        string zs = gm.InBreak ? "次のウェーブまで " + Mathf.CeilToInt(gm.BreakRemaining) + "秒" : "残りのゾンビ: " + (ZombieAI.Alive + gm.ToSpawn);
         Label(new Rect(40 * u, 74 * u, 700 * u, 40 * u), zs, new Color(1f, 0.8f, 0.6f), 26 * u, TextAnchor.MiddleLeft);
 
         // いる場所(地区、座標、向いている方角)
         Vector3 pp = pc.transform.position;
-        string[] dirs = { "N", "NE", "E", "SE", "S", "SW", "W", "NW" };
+        string[] dirs = { "北", "北東", "東", "南東", "南", "南西", "西", "北西" };
         string facing = dirs[Mathf.RoundToInt(Mathf.Repeat(pc.transform.eulerAngles.y, 360f) / 45f) % 8];
         Label(new Rect(40 * u, 112 * u, 900 * u, 36 * u),
-            WorldGen.ZoneNames[(int)WorldGen.ZoneAt(pp)] + "   " + Mathf.RoundToInt(pp.x) + ", " + Mathf.RoundToInt(pp.z) + "   facing " + facing + "   [M] Map",
+            WorldGen.ZoneNames[(int)WorldGen.ZoneAt(pp)] + "   " + Mathf.RoundToInt(pp.x) + ", " + Mathf.RoundToInt(pp.z) + "   向き " + facing + "   [M] 地図",
             new Color(0.8f, 0.9f, 1f), 22 * u, TextAnchor.MiddleLeft);
 
         // 持っている資材
@@ -131,13 +132,13 @@ public class GameHUD : MonoBehaviour
         // 拾えるものが近くにあるとき
         if (inv.Nearest != null && !craft.IsOpen && !health.IsDead)
             Label(new Rect(0, H / 2 + 50 * u, W, 40 * u),
-                "[E] Pick up " + Inventory.Names[(int)inv.Nearest.type] + " x" + inv.Nearest.amount,
+                "[E] 拾う: " + Inventory.Names[(int)inv.Nearest.type] + " x" + inv.Nearest.amount,
                 new Color(1f, 0.95f, 0.6f), 28 * u, TextAnchor.MiddleCenter);
 
         // 探せる場所(車や木箱)が近くにあるとき
         if (loot.Target != null && !craft.IsOpen && !health.IsDead)
         {
-            Label(new Rect(0, H / 2 + 50 * u, W, 40 * u), "[Hold E] Search " + loot.Target.label,
+            Label(new Rect(0, H / 2 + 50 * u, W, 40 * u), "[E長押し] 探す: " + loot.Target.label,
                 new Color(1f, 0.95f, 0.6f), 28 * u, TextAnchor.MiddleCenter);
             if (loot.Progress > 0f)
             {
@@ -164,10 +165,10 @@ public class GameHUD : MonoBehaviour
         if (Time.time - gm.StartTime < 20f)
         {
             Label(new Rect(0, H - 78 * u, W, 34 * u),
-                "WASD Move / Shift Sprint / Space Jump / LMB Attack / RMB Aim / R Reload / 1-6 or Wheel Weapon",
+                "WASD 移動 / Shift 走る / Space ジャンプ / 左クリック 攻撃 / 右クリック 覗く / R リロード / 1~6 かホイール 武器",
                 new Color(1f, 1f, 1f, 0.8f), 22 * u, TextAnchor.MiddleCenter);
             Label(new Rect(0, H - 46 * u, W, 34 * u),
-                "E Pick up / Hold E Search / C Crouch / F Eat / G Drink / Tab Craft / B Build / M Map / V View / Esc Menu",
+                "E 拾う / E長押し 探す / C しゃがむ / F 食べる / G 飲む / Tab クラフト / B 建築 / M 地図 / V 視点 / Esc メニュー",
                 new Color(1f, 1f, 1f, 0.8f), 22 * u, TextAnchor.MiddleCenter);
         }
 
@@ -175,9 +176,9 @@ public class GameHUD : MonoBehaviour
         if (health.IsDead)
         {
             Fill(new Rect(0, 0, W, H), new Color(0, 0, 0, 0.55f));
-            Label(new Rect(0, H / 2 - 120 * u, W, 120 * u), "YOU DIED", new Color(0.9f, 0.1f, 0.1f), 100 * u, TextAnchor.MiddleCenter);
-            Label(new Rect(0, H / 2, W, 60 * u), "Wave " + gm.Wave + "   Kills " + gm.Kills, Color.white, 40 * u, TextAnchor.MiddleCenter);
-            Label(new Rect(0, H / 2 + 70 * u, W, 60 * u), "R  Restart (new game)     Esc  Menu", new Color(1f, 0.9f, 0.5f), 36 * u, TextAnchor.MiddleCenter);
+            Label(new Rect(0, H / 2 - 120 * u, W, 120 * u), "死んでしまった", new Color(0.9f, 0.1f, 0.1f), 100 * u, TextAnchor.MiddleCenter);
+            Label(new Rect(0, H / 2, W, 60 * u), "ウェーブ " + gm.Wave + "   倒した数 " + gm.Kills, Color.white, 40 * u, TextAnchor.MiddleCenter);
+            Label(new Rect(0, H / 2 + 70 * u, W, 60 * u), "R  新しいゲーム     Esc  メニュー", new Color(1f, 0.9f, 0.5f), 36 * u, TextAnchor.MiddleCenter);
         }
 
         // FPS(設定で出す)
@@ -194,7 +195,7 @@ public class GameHUD : MonoBehaviour
         float size = H * 0.78f;
         float x = (W - size) / 2f, y = (H - size) / 2f;
         Fill(new Rect(x - 12 * u, y - 52 * u, size + 24 * u, size + 64 * u), new Color(0f, 0f, 0f, 0.8f));
-        Label(new Rect(x, y - 48 * u, size, 40 * u), "MAP   (4 km x 4 km,  M to close)", Color.white, 26 * u, TextAnchor.MiddleCenter);
+        Label(new Rect(x, y - 48 * u, size, 40 * u), "地図(4km × 4km。M で閉じる)", Color.white, 26 * u, TextAnchor.MiddleCenter);
         GUI.DrawTexture(new Rect(x, y, size, size), WorldGen.MapTexture());
         Vector3 p = pc.transform.position;
         float px = x + (p.x + WorldGen.Half) / (WorldGen.Half * 2f) * size;
@@ -268,7 +269,7 @@ public class GameHUD : MonoBehaviour
         float rowH = 40 * u, pw = 620 * u, ph = (60 + n * 40 + 44) * u;
         float px = (W - pw) / 2f, py = H - ph - 100 * u;
         Fill(new Rect(px, py, pw, ph), new Color(0f, 0f, 0f, 0.6f));
-        Label(new Rect(px, py + 8 * u, pw, 44 * u), "BUILD", Color.white, 32 * u, TextAnchor.MiddleCenter);
+        Label(new Rect(px, py + 8 * u, pw, 44 * u), "建築", Color.white, 32 * u, TextAnchor.MiddleCenter);
         for (int i = 0; i < n; i++)
         {
             var p = build.pieces[i];
@@ -281,36 +282,42 @@ public class GameHUD : MonoBehaviour
             Label(new Rect(px + 300 * u, y, 300 * u, rowH), BuildSystem.CostText(p),
                 can ? new Color(1f, 0.9f, 0.5f) : new Color(1f, 0.5f, 0.4f, 0.7f), 20 * u, TextAnchor.MiddleLeft);
         }
-        Label(new Rect(px, py + ph - 40 * u, pw, 34 * u), "1-4 Select / LMB Place / Wheel Rotate / B Exit",
+        Label(new Rect(px, py + ph - 40 * u, pw, 34 * u), "1~4 選ぶ / 左クリック 置く / ホイール 回す / B 終わる",
             new Color(1f, 1f, 1f, 0.7f), 20 * u, TextAnchor.MiddleCenter);
     }
 
     void DrawCraft(float u, float W, float H)
     {
         int n = craft.recipes.Length;
-        float rowH = 56 * u, pw = 980 * u, ph = (110 + n * 56 + 30) * u;
+        float rowH = 56 * u, pw = Mathf.Min(1020 * u, W - 20 * u);
+        float listH = n * rowH;
+        float ph = Mathf.Min((110 + 30) * u + listH, H - 40 * u);
         float px = (W - pw) / 2f, py = (H - ph) / 2f;
         Fill(new Rect(px, py, pw, ph), new Color(0f, 0f, 0f, 0.78f));
-        Label(new Rect(px, py + 15 * u, pw, 50 * u), "CRAFT", Color.white, 40 * u, TextAnchor.MiddleCenter);
-        Label(new Rect(px, py + 62 * u, pw, 30 * u), "Tab to close", new Color(1f, 1f, 1f, 0.6f), 20 * u, TextAnchor.MiddleCenter);
+        Label(new Rect(px, py + 15 * u, pw, 50 * u), "クラフト", Color.white, 40 * u, TextAnchor.MiddleCenter);
+        Label(new Rect(px, py + 62 * u, pw, 30 * u), "Tab で閉じる", new Color(1f, 1f, 1f, 0.6f), 20 * u, TextAnchor.MiddleCenter);
 
-        if (buttonStyle == null) { buttonStyle = new GUIStyle(GUI.skin.button); buttonStyle.fontStyle = FontStyle.Bold; }
+        if (buttonStyle == null) { buttonStyle = new GUIStyle(GUI.skin.button); buttonStyle.fontStyle = FontStyle.Bold; buttonStyle.font = MenuUI.JpFont; }
         buttonStyle.fontSize = Mathf.Max(10, (int)(24 * u));
 
+        // 入りきらないときは、ホイールでスクロールできる
+        Rect view = new Rect(px, py + 110 * u, pw, ph - 140 * u);
+        craftScroll = GUI.BeginScrollView(view, craftScroll, new Rect(0, 0, pw - 24 * u, listH));
         for (int i = 0; i < n; i++)
         {
             var r = craft.recipes[i];
             bool can = craft.CanCraft(i);
             string blocker = craft.Blocker(i);
-            float y = py + (110 + i * 56) * u;
+            float y = i * rowH;
             Color c = can ? Color.white : new Color(1f, 1f, 1f, 0.4f);
-            Label(new Rect(px + 30 * u, y, 450 * u, rowH), craft.DisplayName(i), c, 24 * u, TextAnchor.MiddleLeft);
-            Label(new Rect(px + 480 * u, y, 320 * u, rowH), blocker ?? Crafting.CostText(r), can ? new Color(1f, 0.9f, 0.5f) : new Color(1f, 0.5f, 0.4f, 0.7f), 22 * u, TextAnchor.MiddleLeft);
+            Label(new Rect(30 * u, y, 470 * u, rowH), craft.DisplayName(i), c, 24 * u, TextAnchor.MiddleLeft);
+            Label(new Rect(510 * u, y, 320 * u, rowH), blocker ?? Crafting.CostText(r), can ? new Color(1f, 0.9f, 0.5f) : new Color(1f, 0.5f, 0.4f, 0.7f), 22 * u, TextAnchor.MiddleLeft);
             GUI.enabled = can;
-            if (GUI.Button(new Rect(px + pw - 170 * u, y + 10 * u, 140 * u, rowH - 20 * u), "CRAFT", buttonStyle))
+            if (GUI.Button(new Rect(pw - 194 * u, y + 10 * u, 140 * u, rowH - 20 * u), "作る", buttonStyle))
                 craft.TryCraft(i);
             GUI.enabled = true;
         }
+        GUI.EndScrollView();
     }
 
     static void Fill(Rect r, Color c)

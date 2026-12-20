@@ -10,8 +10,8 @@ public static class WeaponAttachments
 {
     public enum Att { RedDot, Scope, Muzzle, Grip, Laser }
     public const int Count = 5;
-    public static readonly string[] Names = { "Red dot sight", "Scope", "Muzzle brake", "Foregrip", "Laser" };
-    public static readonly string[] Short = { "RED DOT", "SCOPE", "MUZZLE", "GRIP", "LASER" };
+    public static readonly string[] Names = { "赤い点の照準器", "スコープ", "マズル", "フォアグリップ", "レーザー" };
+    public static readonly string[] Short = { "赤い点", "スコープ", "マズル", "グリップ", "レーザー" };
 
     // 効果(数値はすべて仮)
     public const float RedDotAimSpread = 0.6f;   // 覗いたときの散らばりにかける数

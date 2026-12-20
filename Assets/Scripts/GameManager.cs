@@ -47,7 +47,7 @@ public class GameManager : MonoBehaviour
         // 歩き回るゾンビ(音や姿で気づいて寄ってくる)
         int n = RoamerTarget();
         for (int i = 0; i < n; i++) SpawnRoamer(35f);
-        GameHUD.Toast("Survive the zombie waves!", 4f);
+        GameHUD.Toast("ゾンビの襲撃を生きのびろ!", 4f);
     }
 
     // ロードしたときに、ウェーブと倒した数を戻す(休みから始まる)
@@ -104,7 +104,7 @@ public class GameManager : MonoBehaviour
             playerHealth.Heal(30f);
             // 休みのあいだに、街に資材が少し増える(仮)
             ResourcePickup.Scatter(12, pickupRoot, new System.Random(), PlayerController.Instance.transform.position, 120f);
-            GameHUD.Toast("Wave " + Wave + " cleared!  +30 HP", 3f);
+            GameHUD.Toast("ウェーブ " + Wave + " をしのいだ!  HP +30", 3f);
             SaveSystem.Save(Session.Slot, true);   // ウェーブを守りきったら自動でセーブ
         }
     }
@@ -115,7 +115,7 @@ public class GameManager : MonoBehaviour
         ToSpawn = 5 + Wave * 3;
         InBreak = false;
         nextSpawn = Time.time;
-        GameHUD.Toast("Wave " + Wave, 2.5f);
+        GameHUD.Toast("ウェーブ " + Wave, 2.5f);
     }
 
     bool TrySpawn()

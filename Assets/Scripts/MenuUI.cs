@@ -6,6 +6,17 @@ public static class MenuUI
 {
     static GUIStyle btn, lbl, field;
     static Vector2 scroll;
+    static Font jp;
+
+    // 日本語の字が出るフォント(パソコンに入っているものを使う。仮)
+    public static Font JpFont
+    {
+        get
+        {
+            if (jp == null) jp = Font.CreateDynamicFontFromOSFont(new[] { "Yu Gothic UI", "Meiryo UI", "Meiryo", "MS UI Gothic", "MS Gothic" }, 32);
+            return jp;
+        }
+    }
 
     // 画面の大きさと、設定の「字の大きさ」に合わせた倍率
     public static float U { get { return Screen.height / 1080f * Settings.UiScale; } }
@@ -15,11 +26,14 @@ public static class MenuUI
         if (btn != null) return;
         btn = new GUIStyle(GUI.skin.button);
         btn.fontStyle = FontStyle.Bold;
+        btn.font = JpFont;
         lbl = new GUIStyle(GUI.skin.label);
         lbl.fontStyle = FontStyle.Bold;
         lbl.wordWrap = true;
+        lbl.font = JpFont;
         field = new GUIStyle(GUI.skin.textField);
         field.alignment = TextAnchor.MiddleLeft;
+        field.font = JpFont;
     }
 
     public static void Fill(Rect r, Color c)
@@ -69,7 +83,7 @@ public static class MenuUI
         float pw = Mathf.Min(W - 40 * u, 1150 * u), ph = H - 120 * u;
         float px = (W - pw) / 2f, py = 60 * u;
         Fill(new Rect(px, py, pw, ph), new Color(0.05f, 0.06f, 0.07f, 0.92f));
-        Label(new Rect(px, py + 10 * u, pw, 60 * u), "SETTINGS", 46 * u, Color.white, TextAnchor.MiddleCenter);
+        Label(new Rect(px, py + 10 * u, pw, 60 * u), "設定", 46 * u, Color.white, TextAnchor.MiddleCenter);
 
         float rowH = 56 * u;
         float contentH = 30 * rowH;
@@ -79,49 +93,49 @@ public static class MenuUI
         float y = 0f;
         bool changed = false;
 
-        Section(ref y, w, "AUDIO");
-        changed |= Slider(ref y, w, "Master volume", ref Settings.MasterVolume, 0f, 1f, Mathf.RoundToInt(Settings.MasterVolume * 100) + "%");
-        changed |= Slider(ref y, w, "Effects volume", ref Settings.EffectsVolume, 0f, 1f, Mathf.RoundToInt(Settings.EffectsVolume * 100) + "%");
+        Section(ref y, w, "音");
+        changed |= Slider(ref y, w, "全体の音量", ref Settings.MasterVolume, 0f, 1f, Mathf.RoundToInt(Settings.MasterVolume * 100) + "%");
+        changed |= Slider(ref y, w, "効果音の音量", ref Settings.EffectsVolume, 0f, 1f, Mathf.RoundToInt(Settings.EffectsVolume * 100) + "%");
 
-        Section(ref y, w, "DISPLAY");
-        changed |= Slider(ref y, w, "Text size", ref Settings.UiScale, 0.8f, 1.3f, Mathf.RoundToInt(Settings.UiScale * 100) + "%");
-        changed |= Slider(ref y, w, "Field of view", ref Settings.Fov, 60f, 100f, Mathf.RoundToInt(Settings.Fov).ToString());
-        changed |= Slider(ref y, w, "View distance", ref Settings.ViewDistance, 300f, 800f, Mathf.RoundToInt(Settings.ViewDistance) + " m");
+        Section(ref y, w, "画面");
+        changed |= Slider(ref y, w, "字の大きさ", ref Settings.UiScale, 0.8f, 1.3f, Mathf.RoundToInt(Settings.UiScale * 100) + "%");
+        changed |= Slider(ref y, w, "視野の広さ", ref Settings.Fov, 60f, 100f, Mathf.RoundToInt(Settings.Fov).ToString());
+        changed |= Slider(ref y, w, "見える距離", ref Settings.ViewDistance, 300f, 800f, Mathf.RoundToInt(Settings.ViewDistance) + " m");
         string[] q = QualitySettings.names;
         int qi = Settings.Quality >= 0 && Settings.Quality < q.Length ? Settings.Quality : QualitySettings.GetQualityLevel();
-        int nqi = Choice(ref y, w, "Graphics quality", q, qi);
+        int nqi = Choice(ref y, w, "画質", q, qi);
         if (nqi != qi) { Settings.Quality = nqi; changed = true; }
-        changed |= Toggle(ref y, w, "Fullscreen", ref Settings.Fullscreen);
-        changed |= Toggle(ref y, w, "VSync", ref Settings.VSync);
+        changed |= Toggle(ref y, w, "フルスクリーン", ref Settings.Fullscreen);
+        changed |= Toggle(ref y, w, "垂直同期(VSync)", ref Settings.VSync);
         string[] fpsNames = new string[Settings.FpsChoices.Length];
         int fi = 0;
         for (int i = 0; i < fpsNames.Length; i++)
         {
-            fpsNames[i] = Settings.FpsChoices[i] == 0 ? "No limit" : Settings.FpsChoices[i] + " FPS";
+            fpsNames[i] = Settings.FpsChoices[i] == 0 ? "制限なし" : Settings.FpsChoices[i] + " FPS";
             if (Settings.FpsChoices[i] == Settings.FpsLimit) fi = i;
         }
-        int nfi = Choice(ref y, w, "Frame rate limit", fpsNames, fi);
+        int nfi = Choice(ref y, w, "フレームレートの上限", fpsNames, fi);
         if (nfi != fi) { Settings.FpsLimit = Settings.FpsChoices[nfi]; changed = true; }
-        changed |= Toggle(ref y, w, "Show FPS", ref Settings.ShowFps);
+        changed |= Toggle(ref y, w, "FPSを表示", ref Settings.ShowFps);
 
-        Section(ref y, w, "CONTROLS");
-        changed |= Slider(ref y, w, "Mouse sensitivity", ref Settings.MouseSensitivity, 0.2f, 3f, Settings.MouseSensitivity.ToString("0.00"));
-        changed |= Slider(ref y, w, "Aim sensitivity", ref Settings.AimSensitivity, 0.3f, 1.5f, Mathf.RoundToInt(Settings.AimSensitivity * 100) + "%");
-        changed |= Toggle(ref y, w, "Invert mouse Y", ref Settings.InvertY);
+        Section(ref y, w, "操作");
+        changed |= Slider(ref y, w, "マウスの感度", ref Settings.MouseSensitivity, 0.2f, 3f, Settings.MouseSensitivity.ToString("0.00"));
+        changed |= Slider(ref y, w, "覗いたときの感度", ref Settings.AimSensitivity, 0.3f, 1.5f, Mathf.RoundToInt(Settings.AimSensitivity * 100) + "%");
+        changed |= Toggle(ref y, w, "上下を逆にする", ref Settings.InvertY);
 
-        Section(ref y, w, "ONLINE");
-        Label(new Rect(0, y, w * 0.45f, rowH), "Player name", 26 * u, Color.white);
+        Section(ref y, w, "オンライン");
+        Label(new Rect(0, y, w * 0.45f, rowH), "プレイヤーの名前", 26 * u, Color.white);
         string nm = TextField(new Rect(w * 0.47f, y + 8 * u, w * 0.45f, rowH - 16 * u), Settings.PlayerName, 16);
         if (nm != Settings.PlayerName) Settings.PlayerName = nm;
         y += rowH;
 
-        Section(ref y, w, "KEYS");
+        Section(ref y, w, "キー");
         string[] keys =
         {
-            "WASD Move   Shift Run   Space Jump   C Crouch   V First / third person",
-            "Left click Shoot   Right click Aim   R Reload   1-6 or wheel Weapon",
-            "E Pick up   Hold E Search   F Eat   G Drink",
-            "Tab Craft   B Build (1-4 piece, wheel rotate)   M Map   Esc Menu",
+            "WASD 移動   Shift 走る   Space ジャンプ   C しゃがむ   V 一人称/三人称",
+            "左クリック 撃つ   右クリック 覗く   R リロード   1~6 かホイール 武器",
+            "E 拾う   E長押し 探す   F 食べる   G 飲む",
+            "Tab クラフト   B 建築(1~4 で選ぶ、ホイールで回す)   M 地図   Esc メニュー",
         };
         foreach (var k in keys) { Label(new Rect(0, y, w, rowH * 0.8f), k, 22 * u, new Color(0.8f, 0.85f, 0.9f)); y += rowH * 0.8f; }
 
@@ -129,8 +143,8 @@ public static class MenuUI
         if (changed) Settings.Apply();
 
         float by = py + ph - 80 * u;
-        if (Button(new Rect(px + 30 * u, by, 360 * u, 60 * u), "RESET TO DEFAULTS")) Settings.ResetToDefaults();
-        if (Button(new Rect(px + pw - 330 * u, by, 300 * u, 60 * u), "BACK"))
+        if (Button(new Rect(px + 30 * u, by, 360 * u, 60 * u), "最初の設定に戻す")) Settings.ResetToDefaults();
+        if (Button(new Rect(px + pw - 330 * u, by, 300 * u, 60 * u), "もどる"))
         {
             Settings.Save();
             return true;
@@ -163,7 +177,7 @@ public static class MenuUI
     {
         float u = U, h = 56 * u;
         Label(new Rect(0, y, w * 0.45f, h), name, 26 * u, Color.white);
-        bool pressed = Button(new Rect(w * 0.47f, y + 8 * u, 200 * u, h - 16 * u), v ? "ON" : "OFF");
+        bool pressed = Button(new Rect(w * 0.47f, y + 8 * u, 200 * u, h - 16 * u), v ? "オン" : "オフ");
         y += h;
         if (!pressed) return false;
         v = !v;

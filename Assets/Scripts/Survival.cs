@@ -46,25 +46,25 @@ public class Survival : MonoBehaviour
         if (!bleeding && Random.value < bleedChance)
         {
             bleeding = true;
-            GameHUD.Toast("Bleeding!  Use a Bandage", 3f);
+            GameHUD.Toast("出血している!  包帯を使おう", 3f);
         }
         if (infected || Random.value >= infectChance) return;
         infected = true;
-        GameHUD.Toast("Infected!  Craft an Antidote", 3f);
+        GameHUD.Toast("感染した!  解毒剤を作ろう", 3f);
     }
 
     public void StopBleeding()
     {
         if (!bleeding) return;
         bleeding = false;
-        GameHUD.Toast("Bleeding stopped", 2f);
+        GameHUD.Toast("血が止まった", 2f);
     }
 
     public void Cure()
     {
         if (!infected) return;
         infected = false;
-        GameHUD.Toast("Infection cured", 2f);
+        GameHUD.Toast("感染が治った", 2f);
     }
 
     void Update()
@@ -132,9 +132,9 @@ public class Survival : MonoBehaviour
         }
 
         // お知らせ
-        if (hunger < 25f && !warnedHunger) { warnedHunger = true; GameHUD.Toast("You are hungry  [F] Eat", 2.5f); }
+        if (hunger < 25f && !warnedHunger) { warnedHunger = true; GameHUD.Toast("おなかがすいた  [F] 食べる", 2.5f); }
         if (hunger > 40f) warnedHunger = false;
-        if (thirst < 25f && !warnedThirst) { warnedThirst = true; GameHUD.Toast("You are thirsty  [G] Drink", 2.5f); }
+        if (thirst < 25f && !warnedThirst) { warnedThirst = true; GameHUD.Toast("のどがかわいた  [G] 飲む", 2.5f); }
         if (thirst > 40f) warnedThirst = false;
 
         if (!pc.uiOpen && GInput.EatDown()) Eat();
@@ -143,17 +143,17 @@ public class Survival : MonoBehaviour
 
     void Eat()
     {
-        if (!inv.Has(Res.Food, 1)) { GameHUD.Toast("No food", 1.2f); return; }
+        if (!inv.Has(Res.Food, 1)) { GameHUD.Toast("食べ物がない", 1.2f); return; }
         inv.Take(Res.Food, 1);
         hunger = Mathf.Min(max, hunger + 35f);
-        GameHUD.Toast("Ate food  +35", 1.2f);
+        GameHUD.Toast("食べた  +35", 1.2f);
     }
 
     void Drink()
     {
-        if (!inv.Has(Res.Water, 1)) { GameHUD.Toast("No water", 1.2f); return; }
+        if (!inv.Has(Res.Water, 1)) { GameHUD.Toast("水がない", 1.2f); return; }
         inv.Take(Res.Water, 1);
         thirst = Mathf.Min(max, thirst + 40f);
-        GameHUD.Toast("Drank water  +40", 1.2f);
+        GameHUD.Toast("飲んだ  +40", 1.2f);
     }
 }

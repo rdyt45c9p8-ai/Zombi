@@ -76,95 +76,95 @@ public class MainMenu : MonoBehaviour
             return;
         }
 
-        MenuUI.Label(new Rect(0, 90 * u, W, 130 * u), "ZOMBIE SURVIVAL", 110 * u, new Color(0.85f, 0.15f, 0.1f), TextAnchor.MiddleCenter);
-        MenuUI.Label(new Rect(0, 215 * u, W, 50 * u), "Prototype 2", 30 * u, new Color(0.8f, 0.8f, 0.8f), TextAnchor.MiddleCenter);
+        MenuUI.Label(new Rect(0, 90 * u, W, 130 * u), "ゾンビサバイバル", 110 * u, new Color(0.85f, 0.15f, 0.1f), TextAnchor.MiddleCenter);
+        MenuUI.Label(new Rect(0, 215 * u, W, 50 * u), "試作2", 30 * u, new Color(0.8f, 0.8f, 0.8f), TextAnchor.MiddleCenter);
 
         float y = 330 * u;
         switch (screen)
         {
             case Screen.Main:
-                if (MenuUI.Button(MenuUI.Row(cx, y, bw, bh), "MULTIPLAYER")) Go(Screen.Multi);
+                if (MenuUI.Button(MenuUI.Row(cx, y, bw, bh), "マルチプレイ")) Go(Screen.Multi);
                 y += bh + gap;
-                if (MenuUI.Button(MenuUI.Row(cx, y, bw, bh), "SINGLE PLAYER")) { hosting = false; Go(Screen.Single); }
+                if (MenuUI.Button(MenuUI.Row(cx, y, bw, bh), "シングルプレイ")) { hosting = false; Go(Screen.Single); }
                 y += bh + gap;
-                if (MenuUI.Button(MenuUI.Row(cx, y, bw, bh), "LOAD GAME")) { hosting = false; Go(Screen.Load); }
+                if (MenuUI.Button(MenuUI.Row(cx, y, bw, bh), "ゲームをロード")) { hosting = false; Go(Screen.Load); }
                 y += bh + gap;
-                if (MenuUI.Button(MenuUI.Row(cx, y, bw, bh), "SETTINGS")) Go(Screen.Settings);
+                if (MenuUI.Button(MenuUI.Row(cx, y, bw, bh), "設定")) Go(Screen.Settings);
                 y += bh + gap;
-                if (MenuUI.Button(MenuUI.Row(cx, y, bw, bh), "QUIT GAME")) Ask("Quit the game?", Quit);
+                if (MenuUI.Button(MenuUI.Row(cx, y, bw, bh), "ゲームをやめる")) Ask("ゲームをやめますか?", Quit);
                 break;
 
             case Screen.Single:
             {
                 int last = SaveSystem.LatestSlot();
-                MenuUI.Label(new Rect(0, y, W, 50 * u), "SINGLE PLAYER", 40 * u, Color.white, TextAnchor.MiddleCenter);
+                MenuUI.Label(new Rect(0, y, W, 50 * u), "シングルプレイ", 40 * u, Color.white, TextAnchor.MiddleCenter);
                 y += 70 * u;
-                if (MenuUI.Button(MenuUI.Row(cx, y, bw, bh), "CONTINUE", last > 0)) Begin(last, slots[last]);
+                if (MenuUI.Button(MenuUI.Row(cx, y, bw, bh), "続きから", last > 0)) Begin(last, slots[last]);
                 if (last > 0)
-                    MenuUI.Label(new Rect(0, y + bh, W, 40 * u), "Slot " + last + ":  " + SaveSystem.Describe(slots[last]), 22 * u, new Color(0.75f, 0.8f, 0.85f), TextAnchor.MiddleCenter);
+                    MenuUI.Label(new Rect(0, y + bh, W, 40 * u), "スロット " + last + ":  " + SaveSystem.Describe(slots[last]), 22 * u, new Color(0.75f, 0.8f, 0.85f), TextAnchor.MiddleCenter);
                 y += bh + gap + 40 * u;
-                if (MenuUI.Button(MenuUI.Row(cx, y, bw, bh), "NEW GAME")) Go(Screen.NewGame);
+                if (MenuUI.Button(MenuUI.Row(cx, y, bw, bh), "新しいゲーム")) Go(Screen.NewGame);
                 y += bh + gap;
-                if (MenuUI.Button(MenuUI.Row(cx, y, bw, bh), "LOAD GAME")) Go(Screen.Load);
+                if (MenuUI.Button(MenuUI.Row(cx, y, bw, bh), "ゲームをロード")) Go(Screen.Load);
                 y += bh + gap;
-                if (MenuUI.Button(MenuUI.Row(cx, y, bw, bh), "BACK")) Go(Screen.Main);
+                if (MenuUI.Button(MenuUI.Row(cx, y, bw, bh), "もどる")) Go(Screen.Main);
                 break;
             }
 
             case Screen.Multi:
-                MenuUI.Label(new Rect(0, y, W, 50 * u), "MULTIPLAYER (CO-OP)", 40 * u, Color.white, TextAnchor.MiddleCenter);
+                MenuUI.Label(new Rect(0, y, W, 50 * u), "マルチプレイ(協力)", 40 * u, Color.white, TextAnchor.MiddleCenter);
                 y += 70 * u;
-                if (MenuUI.Button(MenuUI.Row(cx, y, bw, bh), "HOST GAME")) Go(Screen.Host);
+                if (MenuUI.Button(MenuUI.Row(cx, y, bw, bh), "ホストになる")) Go(Screen.Host);
                 y += bh + gap;
-                if (MenuUI.Button(MenuUI.Row(cx, y, bw, bh), "JOIN GAME")) Go(Screen.Join);
+                if (MenuUI.Button(MenuUI.Row(cx, y, bw, bh), "参加する")) Go(Screen.Join);
                 y += bh + gap;
-                if (MenuUI.Button(MenuUI.Row(cx, y, bw, bh), "BACK")) Go(Screen.Main);
+                if (MenuUI.Button(MenuUI.Row(cx, y, bw, bh), "もどる")) Go(Screen.Main);
                 y += bh + gap;
                 MenuUI.Label(new Rect(cx - 500 * u, y, 1000 * u, 90 * u),
-                    "Online co-op (2-4 players) is coming in Prototype 4.\nFor now, hosting starts the game with only you.", 24 * u, new Color(1f, 0.85f, 0.5f), TextAnchor.MiddleCenter);
+                    "オンラインの協力プレイ(2~4人)は試作4で作ります。\n今はホストになると、1人で始まります。", 24 * u, new Color(1f, 0.85f, 0.5f), TextAnchor.MiddleCenter);
                 break;
 
             case Screen.Host:
             {
-                MenuUI.Label(new Rect(0, y, W, 50 * u), "HOST GAME", 40 * u, Color.white, TextAnchor.MiddleCenter);
+                MenuUI.Label(new Rect(0, y, W, 50 * u), "ホストになる", 40 * u, Color.white, TextAnchor.MiddleCenter);
                 y += 70 * u;
                 float lw = 260 * u;
-                MenuUI.Label(new Rect(cx - bw / 2f, y, lw, bh), "Name", 28 * u, Color.white);
+                MenuUI.Label(new Rect(cx - bw / 2f, y, lw, bh), "名前", 28 * u, Color.white);
                 Settings.PlayerName = MenuUI.TextField(new Rect(cx - bw / 2f + lw, y + 10 * u, bw - lw, bh - 20 * u), Settings.PlayerName, 16);
                 y += bh + gap;
-                MenuUI.Label(new Rect(cx - bw / 2f, y, lw, bh), "Max players", 28 * u, Color.white);
+                MenuUI.Label(new Rect(cx - bw / 2f, y, lw, bh), "最大人数", 28 * u, Color.white);
                 for (int n = 2; n <= 4; n++)
                 {
                     Rect r = new Rect(cx - bw / 2f + lw + (n - 2) * 100 * u, y + 6 * u, 90 * u, bh - 12 * u);
                     if (MenuUI.Button(r, (Session.MaxPlayers == n ? "[" + n + "]" : n.ToString()))) Session.MaxPlayers = n;
                 }
                 y += bh + gap;
-                if (MenuUI.Button(MenuUI.Row(cx, y, bw, bh), "NEW GAME")) { hosting = true; Go(Screen.NewGame); }
+                if (MenuUI.Button(MenuUI.Row(cx, y, bw, bh), "新しいゲーム")) { hosting = true; Go(Screen.NewGame); }
                 y += bh + gap;
-                if (MenuUI.Button(MenuUI.Row(cx, y, bw, bh), "LOAD GAME")) { hosting = true; Go(Screen.Load); }
+                if (MenuUI.Button(MenuUI.Row(cx, y, bw, bh), "ゲームをロード")) { hosting = true; Go(Screen.Load); }
                 y += bh + gap;
-                if (MenuUI.Button(MenuUI.Row(cx, y, bw, bh), "BACK")) { Settings.Save(); Go(Screen.Multi); }
+                if (MenuUI.Button(MenuUI.Row(cx, y, bw, bh), "もどる")) { Settings.Save(); Go(Screen.Multi); }
                 break;
             }
 
             case Screen.Join:
             {
-                MenuUI.Label(new Rect(0, y, W, 50 * u), "JOIN GAME", 40 * u, Color.white, TextAnchor.MiddleCenter);
+                MenuUI.Label(new Rect(0, y, W, 50 * u), "参加する", 40 * u, Color.white, TextAnchor.MiddleCenter);
                 y += 70 * u;
                 float lw = 260 * u;
-                MenuUI.Label(new Rect(cx - bw / 2f, y, lw, bh), "Name", 28 * u, Color.white);
+                MenuUI.Label(new Rect(cx - bw / 2f, y, lw, bh), "名前", 28 * u, Color.white);
                 Settings.PlayerName = MenuUI.TextField(new Rect(cx - bw / 2f + lw, y + 10 * u, bw - lw, bh - 20 * u), Settings.PlayerName, 16);
                 y += bh + gap;
-                MenuUI.Label(new Rect(cx - bw / 2f, y, lw, bh), "Address", 28 * u, Color.white);
+                MenuUI.Label(new Rect(cx - bw / 2f, y, lw, bh), "アドレス", 28 * u, Color.white);
                 joinAddress = MenuUI.TextField(new Rect(cx - bw / 2f + lw, y + 10 * u, bw - lw, bh - 20 * u), joinAddress, 64);
                 y += bh + gap;
-                MenuUI.Label(new Rect(cx - bw / 2f, y, lw, bh), "Port", 28 * u, Color.white);
+                MenuUI.Label(new Rect(cx - bw / 2f, y, lw, bh), "ポート", 28 * u, Color.white);
                 joinPort = MenuUI.TextField(new Rect(cx - bw / 2f + lw, y + 10 * u, bw - lw, bh - 20 * u), joinPort, 5);
                 y += bh + gap;
                 // 仮: まだつなぐ仕組みがない(試作4で作る)
-                if (MenuUI.Button(MenuUI.Row(cx, y, bw, bh), "JOIN")) message = "Can't join yet: online play is not built yet (Prototype 4).";
+                if (MenuUI.Button(MenuUI.Row(cx, y, bw, bh), "参加")) message = "まだ参加できません。オンラインの仕組みは試作4で作ります。";
                 y += bh + gap;
-                if (MenuUI.Button(MenuUI.Row(cx, y, bw, bh), "BACK")) { Settings.Save(); Go(Screen.Multi); }
+                if (MenuUI.Button(MenuUI.Row(cx, y, bw, bh), "もどる")) { Settings.Save(); Go(Screen.Multi); }
                 break;
             }
 
@@ -172,7 +172,7 @@ public class MainMenu : MonoBehaviour
             case Screen.NewGame:
             {
                 bool load = screen == Screen.Load;
-                MenuUI.Label(new Rect(0, y, W, 50 * u), (load ? "LOAD GAME" : "NEW GAME - choose a slot") + (hosting ? "  (HOST)" : ""), 40 * u, Color.white, TextAnchor.MiddleCenter);
+                MenuUI.Label(new Rect(0, y, W, 50 * u), (load ? "ゲームをロード" : "新しいゲーム: スロットを選ぶ") + (hosting ? "(ホスト)" : ""), 40 * u, Color.white, TextAnchor.MiddleCenter);
                 y += 70 * u;
                 float rw = Mathf.Min(W - 60 * u, 1300 * u), rx = cx - rw / 2f;
                 for (int i = 1; i <= SaveSystem.Slots; i++)
@@ -180,44 +180,44 @@ public class MainMenu : MonoBehaviour
                     int slot = i;
                     SaveData d = slots[slot];
                     MenuUI.Fill(new Rect(rx, y, rw, bh + 20 * u), new Color(0f, 0f, 0f, 0.45f));
-                    MenuUI.Label(new Rect(rx + 20 * u, y, 160 * u, bh + 20 * u), "SLOT " + slot, 32 * u, new Color(1f, 0.8f, 0.4f));
+                    MenuUI.Label(new Rect(rx + 20 * u, y, 160 * u, bh + 20 * u), "スロット " + slot, 32 * u, new Color(1f, 0.8f, 0.4f));
                     MenuUI.Label(new Rect(rx + 180 * u, y, rw - 600 * u, bh + 20 * u), SaveSystem.Describe(d), 24 * u, Color.white);
                     Rect b1 = new Rect(rx + rw - 410 * u, y + 10 * u, 190 * u, bh), b2 = new Rect(rx + rw - 210 * u, y + 10 * u, 190 * u, bh);
                     if (load)
                     {
-                        if (MenuUI.Button(b1, "LOAD", d != null)) Begin(slot, d);
-                        if (MenuUI.Button(b2, "DELETE", d != null))
-                            Ask("Delete slot " + slot + "?", () => { SaveSystem.Delete(slot); Refresh(); });
+                        if (MenuUI.Button(b1, "ロード", d != null)) Begin(slot, d);
+                        if (MenuUI.Button(b2, "消す", d != null))
+                            Ask("スロット " + slot + " を消しますか?", () => { SaveSystem.Delete(slot); Refresh(); });
                     }
                     else
                     {
-                        if (d == null) { if (MenuUI.Button(b2, "START")) Begin(slot, null); }
-                        else if (MenuUI.Button(b2, "OVERWRITE"))
-                            Ask("Start a new game in slot " + slot + "?\nThe old save will be replaced when you save.", () => Begin(slot, null));
+                        if (d == null) { if (MenuUI.Button(b2, "始める")) Begin(slot, null); }
+                        else if (MenuUI.Button(b2, "上書き"))
+                            Ask("スロット " + slot + " で新しいゲームを始めますか?\nセーブすると、前のセーブは消えます。", () => Begin(slot, null));
                     }
                     y += bh + 30 * u;
                 }
                 y += gap;
-                if (MenuUI.Button(MenuUI.Row(cx, y, bw, bh), "BACK")) Go(hosting ? Screen.Host : Screen.Main);
+                if (MenuUI.Button(MenuUI.Row(cx, y, bw, bh), "もどる")) Go(hosting ? Screen.Host : Screen.Main);
                 break;
             }
 
             case Screen.Confirm:
                 MenuUI.Label(new Rect(0, y, W, 120 * u), confirmText, 36 * u, Color.white, TextAnchor.MiddleCenter);
                 y += 150 * u;
-                if (MenuUI.Button(new Rect(cx - bw / 2f, y, bw / 2f - 10 * u, bh), "YES"))
+                if (MenuUI.Button(new Rect(cx - bw / 2f, y, bw / 2f - 10 * u, bh), "はい"))
                 {
                     var yes = confirmYes;
                     screen = confirmBack;
                     if (yes != null) yes();
                 }
-                if (MenuUI.Button(new Rect(cx + 10 * u, y, bw / 2f - 10 * u, bh), "NO")) screen = confirmBack;
+                if (MenuUI.Button(new Rect(cx + 10 * u, y, bw / 2f - 10 * u, bh), "いいえ")) screen = confirmBack;
                 break;
         }
 
         if (!string.IsNullOrEmpty(message))
             MenuUI.Label(new Rect(0, H - 150 * u, W, 60 * u), message, 28 * u, new Color(1f, 0.6f, 0.4f), TextAnchor.MiddleCenter);
-        MenuUI.Label(new Rect(20 * u, H - 50 * u, W, 40 * u), "Saves: " + Application.persistentDataPath, 18 * u, new Color(1f, 1f, 1f, 0.35f));
+        MenuUI.Label(new Rect(20 * u, H - 50 * u, W, 40 * u), "セーブの場所: " + Application.persistentDataPath, 18 * u, new Color(1f, 1f, 1f, 0.35f));
     }
 
     static void Quit()

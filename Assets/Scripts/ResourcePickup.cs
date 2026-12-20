@@ -29,7 +29,7 @@ public class ResourcePickup : MonoBehaviour
 
         var vis = new GameObject("Visual").transform;
         vis.SetParent(go.transform, false);
-        string modelName = char.ToUpper(Inventory.Names[(int)type][0]) + Inventory.Names[(int)type].Substring(1).ToLower();
+        string modelName = Inventory.ModelNames[(int)type];
         if (Prim.TryLoadModel(modelName, vis) == null)
         {
             // 仮の見た目: 色つきの箱と、目印の小さな箱

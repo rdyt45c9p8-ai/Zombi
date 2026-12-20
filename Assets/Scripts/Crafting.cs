@@ -35,14 +35,14 @@ public class Crafting : MonoBehaviour
         // 作れるもの(数は仮。罠・拠点パーツ・武器は次の作業で足す)
         recipes = new Recipe[]
         {
-            R("Pistol ammo x12", new[] { Res.Scrap, Res.Powder }, new[] { 1, 1 }, c => c.ws.AddAmmo(Pistol, 12)),
-            R("Shotgun shells x6", new[] { Res.Scrap, Res.Powder }, new[] { 1, 2 }, c => c.ws.AddAmmo(Shotgun, 6)),
-            R("Rifle ammo x30", new[] { Res.Scrap, Res.Powder }, new[] { 2, 2 }, c => { c.ws.AddAmmo(Assault, 30); c.ws.AddAmmo(Heavy, 30); }),
-            R("Marksman ammo x8", new[] { Res.Scrap, Res.Powder }, new[] { 1, 2 }, c => c.ws.AddAmmo(Marksman, 8)),
-            R("Bandage (+25 HP, stop bleeding)", new[] { Res.Cloth }, new[] { 2 }, c => { c.health.Heal(25f); c.survival.StopBleeding(); }),
-            R("Medkit (+60 HP, cure all)", new[] { Res.Cloth, Res.Scrap, Res.Powder }, new[] { 3, 1, 1 }, c => { c.health.Heal(60f); c.survival.Cure(); c.survival.StopBleeding(); }),
-            R("Antidote (cure infection)", new[] { Res.Powder, Res.Cloth }, new[] { 2, 1 }, c => c.survival.Cure()),
-            R("Clean water x2 (filter)", new[] { Res.Cloth, Res.Wood }, new[] { 1, 1 }, c => c.inv.Add(Res.Water, 2)),
+            R("ピストルの弾 x12", new[] { Res.Scrap, Res.Powder }, new[] { 1, 1 }, c => c.ws.AddAmmo(Pistol, 12)),
+            R("ショットガンの弾 x6", new[] { Res.Scrap, Res.Powder }, new[] { 1, 2 }, c => c.ws.AddAmmo(Shotgun, 6)),
+            R("ライフルの弾 x30", new[] { Res.Scrap, Res.Powder }, new[] { 2, 2 }, c => { c.ws.AddAmmo(Assault, 30); c.ws.AddAmmo(Heavy, 30); }),
+            R("マークスマンの弾 x8", new[] { Res.Scrap, Res.Powder }, new[] { 1, 2 }, c => c.ws.AddAmmo(Marksman, 8)),
+            R("包帯(HP +25、血を止める)", new[] { Res.Cloth }, new[] { 2 }, c => { c.health.Heal(25f); c.survival.StopBleeding(); }),
+            R("救急キット(HP +60、全部治す)", new[] { Res.Cloth, Res.Scrap, Res.Powder }, new[] { 3, 1, 1 }, c => { c.health.Heal(60f); c.survival.Cure(); c.survival.StopBleeding(); }),
+            R("解毒剤(感染を治す)", new[] { Res.Powder, Res.Cloth }, new[] { 2, 1 }, c => c.survival.Cure()),
+            R("きれいな水 x2(ろ過)", new[] { Res.Cloth, Res.Wood }, new[] { 1, 1 }, c => c.inv.Add(Res.Water, 2)),
             // アタッチメント: 今持っている銃に付ける
             A(WeaponAttachments.Att.RedDot, new[] { Res.Scrap, Res.Cloth }, new[] { 3, 1 }),
             A(WeaponAttachments.Att.Scope, new[] { Res.Scrap, Res.Cloth }, new[] { 5, 2 }),
@@ -98,7 +98,7 @@ public class Crafting : MonoBehaviour
         var r = recipes[i];
         for (int k = 0; k < r.costRes.Length; k++) inv.Take(r.costRes[k], r.costAmount[k]);
         r.make(this);
-        GameHUD.Toast("Crafted: " + r.name, 1.5f);
+        GameHUD.Toast("作った: " + r.name, 1.5f);
         SynthAudio.Play(SynthAudio.Swing, transform.position, 0.5f);
         return true;
     }

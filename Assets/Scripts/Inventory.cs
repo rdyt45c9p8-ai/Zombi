@@ -8,7 +8,9 @@ public enum Res { Scrap, Wood, Cloth, Powder, Food, Water }
 public class Inventory : MonoBehaviour
 {
     public const int Count = 6;
-    public static readonly string[] Names = { "SCRAP", "WOOD", "CLOTH", "POWDER", "FOOD", "WATER" };
+    public static readonly string[] Names = { "金属くず", "木材", "布", "火薬", "食べ物", "水" };
+    // 見た目を差し替えるときのモデルの名前(Resources/Models/<名前>)
+    public static readonly string[] ModelNames = { "Scrap", "Wood", "Cloth", "Powder", "Food", "Water" };
     public static readonly Color[] Colors =
     {
         new Color(0.55f, 0.57f, 0.6f),   // 金属くず

@@ -67,7 +67,7 @@ public class BuildPiece : MonoBehaviour
 
     void OnBroken(Health h)
     {
-        GameHUD.Toast(def.name + " destroyed!", 1.5f);
+        GameHUD.Toast(def.name + "が壊れた!", 1.5f);
         SynthAudio.Play(SynthAudio.Hit, transform.position + Vector3.up, 0.8f);
         Destroy(gameObject);
     }

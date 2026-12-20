@@ -8,7 +8,7 @@ using UnityEngine;
 public class WorldGen : MonoBehaviour
 {
     public enum Zone { Downtown, City, Suburb, Village, Farmland, Forest }
-    public static readonly string[] ZoneNames = { "DOWNTOWN", "CITY", "SUBURBS", "VILLAGE", "FARMLAND", "FOREST" };
+    public static readonly string[] ZoneNames = { "ダウンタウン", "街", "住宅街", "村", "畑", "林" };
 
     public const float Half = 2000f;       // 世界の半分の大きさ(4km四方)
     public const float ChunkSize = 100f;

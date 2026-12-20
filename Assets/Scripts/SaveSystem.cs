@@ -110,9 +110,9 @@ public static class SaveSystem
     // スロットの説明(メニューに出す)
     public static string Describe(SaveData d)
     {
-        if (d == null) return "Empty";
+        if (d == null) return "空き";
         int m = Mathf.FloorToInt(d.playTime / 60f);
-        return (d.host ? "[HOST] " : "") + "Wave " + d.wave + "   Kills " + d.kills + "   " + (m / 60) + "h " + (m % 60).ToString("00") + "m   "
+        return (d.host ? "[ホスト] " : "") + "ウェーブ " + d.wave + "   倒した数 " + d.kills + "   " + (m / 60) + "時間" + (m % 60).ToString("00") + "分   "
             + d.zone + "   " + d.savedAt;
     }
 
@@ -124,13 +124,13 @@ public static class SaveSystem
         try
         {
             File.WriteAllText(PathOf(slot), JsonUtility.ToJson(d));
-            GameHUD.Toast(quiet ? "Autosaved (slot " + slot + ")" : "Saved to slot " + slot, 2f);
+            GameHUD.Toast(quiet ? "自動でセーブしました(スロット " + slot + ")" : "スロット " + slot + " にセーブしました", 2f);
             return true;
         }
         catch (Exception e)
         {
             Debug.LogWarning("セーブできませんでした: " + e.Message);
-            GameHUD.Toast("Could not save!", 2f);
+            GameHUD.Toast("セーブできませんでした", 2f);
             return false;
         }
     }
@@ -236,6 +236,6 @@ public static class SaveSystem
         var build = pc.GetComponent<BuildSystem>();
         if (build != null && d.pieces != null)
             foreach (var p in d.pieces) build.RestorePiece(p.type, new Vector3(p.x, p.y, p.z), Quaternion.Euler(0f, p.rotY, 0f), p.hp);
-        GameHUD.Toast("Loaded slot " + Session.Slot, 2.5f);
+        GameHUD.Toast("スロット " + Session.Slot + " をロードしました", 2.5f);
     }
 }

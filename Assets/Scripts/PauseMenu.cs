@@ -70,32 +70,32 @@ public class PauseMenu : MonoBehaviour
 
         if (page == Page.Main)
         {
-            MenuUI.Label(new Rect(0, 100 * u, W, 100 * u), "PAUSED", 80 * u, Color.white, TextAnchor.MiddleCenter);
+            MenuUI.Label(new Rect(0, 100 * u, W, 100 * u), "一時停止", 80 * u, Color.white, TextAnchor.MiddleCenter);
             if (Session.Host)
-                MenuUI.Label(new Rect(0, 180 * u, W, 40 * u), "Hosting: the game keeps running", 24 * u, new Color(1f, 0.85f, 0.5f), TextAnchor.MiddleCenter);
+                MenuUI.Label(new Rect(0, 180 * u, W, 40 * u), "ホスト中: ゲームは止まりません", 24 * u, new Color(1f, 0.85f, 0.5f), TextAnchor.MiddleCenter);
             y += 30 * u;
-            if (MenuUI.Button(MenuUI.Row(cx, y, bw, bh), "RESUME")) SetOpen(false);
+            if (MenuUI.Button(MenuUI.Row(cx, y, bw, bh), "続ける")) SetOpen(false);
             y += bh + gap;
-            if (MenuUI.Button(MenuUI.Row(cx, y, bw, bh), "SAVE GAME (slot " + Session.Slot + ")", alive)) SaveSystem.Save(Session.Slot);
+            if (MenuUI.Button(MenuUI.Row(cx, y, bw, bh), "セーブ(スロット " + Session.Slot + ")", alive)) SaveSystem.Save(Session.Slot);
             y += bh + gap;
-            if (MenuUI.Button(MenuUI.Row(cx, y, bw, bh), "SETTINGS")) page = Page.Settings;
+            if (MenuUI.Button(MenuUI.Row(cx, y, bw, bh), "設定")) page = Page.Settings;
             y += bh + gap;
-            if (MenuUI.Button(MenuUI.Row(cx, y, bw, bh), "QUIT TO TITLE")) page = Page.QuitToTitle;
+            if (MenuUI.Button(MenuUI.Row(cx, y, bw, bh), "タイトルに戻る")) page = Page.QuitToTitle;
             y += bh + gap;
-            if (MenuUI.Button(MenuUI.Row(cx, y, bw, bh), "QUIT GAME")) page = Page.QuitGame;
+            if (MenuUI.Button(MenuUI.Row(cx, y, bw, bh), "ゲームをやめる")) page = Page.QuitGame;
             return;
         }
 
         // やめる前に、セーブするか聞く
         bool toTitle = page == Page.QuitToTitle;
-        MenuUI.Label(new Rect(0, 140 * u, W, 120 * u), (toTitle ? "Quit to title?" : "Quit the game?") + (alive ? "\nUnsaved progress will be lost." : ""),
+        MenuUI.Label(new Rect(0, 140 * u, W, 120 * u), (toTitle ? "タイトルに戻りますか?" : "ゲームをやめますか?") + (alive ? "\nセーブしていないところは消えます。" : ""),
             40 * u, Color.white, TextAnchor.MiddleCenter);
         y += 80 * u;
-        if (alive && MenuUI.Button(MenuUI.Row(cx, y, bw, bh), "SAVE AND QUIT")) { SaveSystem.Save(Session.Slot); Leave(toTitle); }
+        if (alive && MenuUI.Button(MenuUI.Row(cx, y, bw, bh), "セーブしてやめる")) { SaveSystem.Save(Session.Slot); Leave(toTitle); }
         if (alive) y += bh + gap;
-        if (MenuUI.Button(MenuUI.Row(cx, y, bw, bh), "QUIT WITHOUT SAVING")) Leave(toTitle);
+        if (MenuUI.Button(MenuUI.Row(cx, y, bw, bh), "セーブしないでやめる")) Leave(toTitle);
         y += bh + gap;
-        if (MenuUI.Button(MenuUI.Row(cx, y, bw, bh), "CANCEL")) page = Page.Main;
+        if (MenuUI.Button(MenuUI.Row(cx, y, bw, bh), "キャンセル")) page = Page.Main;
     }
 
     void Leave(bool toTitle)
