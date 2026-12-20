@@ -1,11 +1,13 @@
 using System.Collections;
 using UnityEngine;
 
-// 空のシーンでも再生ボタンだけで遊べるように、ワールドと主要オブジェクトを自動生成する
+// 空のシーンでも再生ボタンだけで遊べるように、タイトル画面、ワールド、主要オブジェクトを自動生成する
+// 再生するとまずタイトル画面(MainMenu)が出る。そこで選ぶと StartGame でゲームが始まる
 public class GameBootstrap : MonoBehaviour
 {
     static GameBootstrap inst;
     GameObject root;
+    MainMenu menu;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     static void Init()
@@ -14,26 +16,54 @@ public class GameBootstrap : MonoBehaviour
         var go = new GameObject("[Bootstrap]");
         DontDestroyOnLoad(go);
         inst = go.AddComponent<GameBootstrap>();
-        inst.Build();
+        Settings.Load();
+        HideSceneObjects();
+        inst.menu = MainMenu.Show();
     }
 
-    public static void Restart()
+    // シーンに元からあるカメラとライトは使わない
+    static void HideSceneObjects()
     {
-        if (inst != null) inst.StartCoroutine(inst.RestartRoutine());
-    }
-
-    IEnumerator RestartRoutine()
-    {
-        Destroy(root);
-        yield return null;
-        Build();
-    }
-
-    void Build()
-    {
-        // シーンに元からあるカメラとライトは使わない
         foreach (var c in FindObjectsByType<Camera>(FindObjectsSortMode.None)) c.gameObject.SetActive(false);
         foreach (var l in FindObjectsByType<Light>(FindObjectsSortMode.None)) l.gameObject.SetActive(false);
+    }
+
+    // ゲームを始める。data があればその続きから(ロード)、null なら新しいゲーム
+    public static void StartGame(SaveData data)
+    {
+        if (inst != null) inst.StartCoroutine(inst.StartRoutine(data));
+    }
+
+    // 死んだあと R: 同じスロットで新しいゲーム
+    public static void Restart() { StartGame(null); }
+
+    // タイトル画面に戻る
+    public static void QuitToTitle()
+    {
+        if (inst == null) return;
+        Time.timeScale = 1f;
+        if (inst.root != null) Destroy(inst.root);
+        inst.root = null;
+        if (inst.menu == null) inst.menu = MainMenu.Show();
+    }
+
+    IEnumerator StartRoutine(SaveData data)
+    {
+        Time.timeScale = 1f;
+        if (menu != null) { Destroy(menu.gameObject); menu = null; }
+        if (root != null) { Destroy(root); root = null; yield return null; }
+        SaveSystem.PrepareWorld(data);
+        if (data == null) Session.PlayTime = 0f;
+        Vector3 start = data != null ? new Vector3(data.px, data.py, data.pz) : new Vector3(0f, 0.1f, 0f);
+        Build(start, data != null ? data.yaw : 0f);
+        if (data == null) yield break;
+        yield return null;   // 武器の形などができてから(Start のあと)戻す
+        SaveSystem.ApplyAfterBuild(data);
+    }
+
+    void Build(Vector3 start, float yaw)
+    {
+        HideSceneObjects();
 
         root = new GameObject("GameWorld");
         Transform rt = root.transform;
@@ -56,13 +86,15 @@ public class GameBootstrap : MonoBehaviour
         light.intensity = 1f;
         light.shadows = LightShadows.Soft;
 
-        WorldGen.Create(rt);   // 4km四方の世界(近くの区画から作る)
-        BuildPlayer(rt);
+        WorldGen.Create(rt, start);   // 4km四方の世界(近くの区画から作る)
+        BuildPlayer(rt, start, yaw);
 
         var sys = new GameObject("Systems");
         sys.transform.SetParent(rt, false);
         sys.AddComponent<GameManager>();
         sys.AddComponent<GameHUD>();
+        sys.AddComponent<PauseMenu>();
+        Settings.Apply();
     }
 
     // 差し替えたキャラクターを、背の高さ height にそろえ、足を地面に、真ん中を足元に合わせる(仮。素材は前が+Zの前提)
@@ -82,11 +114,12 @@ public class GameBootstrap : MonoBehaviour
         model.position += model.parent.position - feetAfter;
     }
 
-    void BuildPlayer(Transform rt)
+    void BuildPlayer(Transform rt, Vector3 start, float yaw)
     {
         var player = new GameObject("Player");
         player.transform.SetParent(rt, false);
-        player.transform.position = new Vector3(0f, 0.1f, 0f);
+        player.transform.position = start;
+        player.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
 
         var cc = player.AddComponent<CharacterController>();
         cc.height = 1.8f; cc.radius = 0.35f; cc.center = new Vector3(0f, 0.9f, 0f);
@@ -114,9 +147,9 @@ public class GameBootstrap : MonoBehaviour
         camGo.tag = "MainCamera";
         camGo.transform.SetParent(pivot.transform, false);
         var cam = camGo.AddComponent<Camera>();
-        cam.fieldOfView = 75f;
+        cam.fieldOfView = Settings.Fov;
         cam.nearClipPlane = 0.05f;
-        cam.farClipPlane = 600f;
+        cam.farClipPlane = Settings.ViewDistance + 50f;
         cam.clearFlags = CameraClearFlags.SolidColor;
         cam.backgroundColor = RenderSettings.fogColor;
         camGo.AddComponent<AudioListener>();

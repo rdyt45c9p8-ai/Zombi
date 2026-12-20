@@ -17,9 +17,9 @@
 - 効果音は今は自動生成の仮の音(SynthAudio.cs)。あとで本物の音に差し替える。
 
 ## 現在の状態(試作1)
-- `Assets/Scripts` に入っているもの(GitHubのリポジトリにも同じものを入れてある): GameBootstrap(世界とプレイヤーの自動生成)、WorldGen(4km四方の世界)、PlayerController、WeaponSystem、ZombieAI、GameManager(ウェーブ)、GameHUD、GInput、Health、Prim、SynthAudio、Inventory(資材)、ResourcePickup(落ちている資材)、Crafting(クラフト)、BuildSystem(建築)、BuildPiece(置いた壁や罠)、Survival(空腹、のどの渇き、スタミナ、感染、出血)、WeaponAttachments(武器のアタッチメント)、Noise(音)、LootSpot(探せる場所)、Looting(探す)。
+- `Assets/Scripts` に入っているもの(GitHubのリポジトリにも同じものを入れてある): GameBootstrap(世界とプレイヤーの自動生成)、WorldGen(4km四方の世界)、PlayerController、WeaponSystem、ZombieAI、GameManager(ウェーブ)、GameHUD、GInput、Health、Prim、SynthAudio、Inventory(資材)、ResourcePickup(落ちている資材)、Crafting(クラフト)、BuildSystem(建築)、BuildPiece(置いた壁や罠)、Survival(空腹、のどの渇き、スタミナ、感染、出血)、WeaponAttachments(武器のアタッチメント)、Noise(音)、LootSpot(探せる場所)、Looting(探す)、MainMenu(タイトル画面)、PauseMenu(Esc のメニュー)、MenuUI(メニューの部品と設定画面)、Settings(設定)、SaveSystem(セーブとロード)。
 - `Assets/Editor` に入っているもの: SetupWeaponModels(銃の素材を Resources/Models にコピーする道具)。
-- どのシーンでも再生ボタンだけで遊べる(必要なものはスクリプトが自動で生成する)。
+- どのシーンでも再生ボタンだけで遊べる(必要なものはスクリプトが自動で生成する)。再生するとまずタイトル画面が出る。
 - 入力は新Input Systemと旧Input Managerのどちらでも動くよう GInput.cs にまとめてある。入力は必ずここを通す。
 - ゾンビの障害物よけは簡易版(NavMeshなし)。弾薬はクラフトで作る(ゾンビを倒したときの弾の補給はやめた)。
 - Unity 6で動作確認済み(Input Systemパッケージを入れたあと、再生して動いた)。
@@ -110,6 +110,18 @@
   - 歩き回るゾンビの数は地区で変わる(GameManager.roamersByZone。ダウンタウン26、田舎8など)。
   - 同じ色の箱はマテリアルを使い回す(Prim.MakeShared)。
   - 5km以上はなれると数字の精度が落ちるので、今の大きさ(真ん中から2km)なら大丈夫。もっと広げるときは、世界ごと真ん中に戻す仕組みが要る。
+- 7回目(済み): タイトル画面(ロビー)、セーブとロード、設定。見た目はすべて仮(暗い背景に字とボタン。字は英語)。
+  - タイトル画面(MainMenu.cs): MULTIPLAYER、SINGLE PLAYER、LOAD GAME、SETTINGS、QUIT GAME。
+    - シングルプレイ: CONTINUE(いちばん新しいセーブ)、NEW GAME(スロット1~3を選ぶ。使っているスロットは上書きの確認が出る)、LOAD GAME。
+    - マルチプレイ: HOST GAME(名前、最大人数2~4、新しいゲームかロード)と JOIN GAME(名前、アドレス、ポート)。**まだつなぐ仕組みはない(試作4)**。ホストを選ぶと1人で始まり、JOIN は「まだできない」と出る。
+    - LOAD GAME: スロットごとにウェーブ、倒した数、遊んだ時間、地区、日時が出る。LOAD と DELETE(確認あり)。
+  - Esc のメニュー(PauseMenu.cs): RESUME、SAVE GAME、SETTINGS、QUIT TO TITLE、QUIT GAME(やめる前にセーブするか聞く)。1人のときは時間が止まる。ホストのときは止めない。
+  - セーブ(SaveSystem.cs): `Application.persistentDataPath` の `save_1.json`~`save_3.json`(JSON)。ウェーブを守りきると自動でセーブする。
+    保存するもの: 場所と向き、体力、空腹、のど、スタミナ、感染、出血、資材、武器の弾とアタッチメント、選んでいる武器、ウェーブ、倒した数、置いた壁と罠、探した場所、拾った資材、遊んだ時間。
+    探した場所と拾った資材は、場所から作る番号(SaveSystem.Key)で覚える(世界は毎回同じ形に作るため)。
+    まだ保存しないもの(仮): 生きているゾンビ、ウェーブの途中の様子、休みの残り時間、あとから増えた資材。ロードすると休みから始まる。
+  - 設定(Settings.cs、PlayerPrefs に保存): 全体の音量、効果音の音量、字の大きさ(HUDとメニュー)、視野、見える距離(世界を作る距離)、画質、フルスクリーン、VSync、フレームレートの上限、FPSの表示、マウスの感度、覗いたときの感度、上下の反転、プレイヤーの名前。キーの一覧も出る。
+  - 死んだあとは R で同じスロットの新しいゲーム、Esc でメニュー(タイトルに戻れる)。
 - 次にやること: 扉、壊れた壁の修理、アタッチメントを外す・付け替える。サバイバルの続き(疲れと睡眠、体温と天気、持ち物の重さ、料理など)。
 
 ## 作る順番

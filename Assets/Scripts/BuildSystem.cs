@@ -155,6 +155,17 @@ public class BuildSystem : MonoBehaviour
         ghostRend.material.color = CanPlaceNow ? new Color(0.3f, 0.9f, 0.3f) : new Color(0.9f, 0.25f, 0.2f);
     }
 
+    public int IndexOf(Piece p) { return System.Array.IndexOf(pieces, p); }
+
+    // ロードしたときに、置いてあった壁や罠を戻す(材料は使わない)
+    public void RestorePiece(int i, Vector3 pos, Quaternion rot, float hp)
+    {
+        if (i < 0 || i >= pieces.Length || baseRoot == null) return;
+        var bp = BuildPiece.Create(pieces[i], pos, rot, baseRoot);
+        var h = bp.GetComponent<Health>();
+        if (h != null) h.current = Mathf.Clamp(hp, 1f, h.max);
+    }
+
     public bool TryPlace(int i, Vector3 pos, Quaternion rot)
     {
         if (i < 0 || i >= pieces.Length || !CanAfford(i)) return false;

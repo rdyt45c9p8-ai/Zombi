@@ -36,6 +36,6 @@ public static class SynthAudio
 
     public static void Play(AudioClip clip, Vector3 pos, float volume = 1f)
     {
-        if (clip != null) AudioSource.PlayClipAtPoint(clip, pos, volume);
+        if (clip != null) AudioSource.PlayClipAtPoint(clip, pos, volume * Settings.EffectsVolume);
     }
 }

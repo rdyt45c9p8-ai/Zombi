@@ -73,6 +73,7 @@ public class Inventory : MonoBehaviour
         Add(rp.type, rp.amount);
         GameHUD.Toast("+" + rp.amount + " " + Names[(int)rp.type], 1.2f);
         SynthAudio.Play(SynthAudio.Empty, transform.position, 0.5f);
+        SaveSystem.Taken.Add(rp.key);
         Destroy(rp.gameObject);
     }
 }

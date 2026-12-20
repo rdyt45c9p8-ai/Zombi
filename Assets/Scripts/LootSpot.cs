@@ -10,6 +10,7 @@ public class LootSpot : MonoBehaviour
     public string label = "car";
     public float searchTime = 2.5f;   // 探すのにかかる秒数(仮)
     public bool searched;
+    public long key;                  // 場所の番号(探したことをセーブで覚えるため)
     public Res[] table;               // 見つかりやすいもの(同じものを何回も入れると出やすい)
 
     Collider col;
@@ -26,6 +27,8 @@ public class LootSpot : MonoBehaviour
     {
         var s = go.AddComponent<LootSpot>();
         s.label = kind;
+        s.key = SaveSystem.Key(go.transform.position);
+        if (SaveSystem.Searched.Contains(s.key)) s.MarkSearched();   // ロードしたゲームで、もう探した場所
         switch (kind)
         {
             case "crate": s.searchTime = 2f; s.table = CrateTable; break;
@@ -39,6 +42,15 @@ public class LootSpot : MonoBehaviour
     }
 
     void Awake() { col = GetComponent<Collider>(); }
+
+    // 探したところは暗くする
+    void MarkSearched()
+    {
+        if (searched) return;
+        searched = true;
+        var r = GetComponent<Renderer>();
+        if (r != null) r.material.color *= 0.55f;
+    }
 
     // 隠れている区画のものは探さない
     void OnEnable() { All.Add(this); }
@@ -64,9 +76,8 @@ public class LootSpot : MonoBehaviour
     // 探す。見つかったものを返す(数と確率は仮)
     public string Search(Inventory inv)
     {
-        searched = true;
-        var r = GetComponent<Renderer>();
-        if (r != null) r.material.color *= 0.55f;   // 探したところは暗くする
+        MarkSearched();
+        SaveSystem.Searched.Add(key);
         if (Random.value < 0.2f) return "Nothing useful in the " + label;
 
         int kinds = Random.Range(1, 4);

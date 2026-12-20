@@ -309,6 +309,12 @@ public class WeaponSystem : MonoBehaviour
         return true;
     }
 
+    // 武器を選ぶ(ロードしたときに使う)
+    public void SelectWeapon(int i)
+    {
+        if (weapons != null && i >= 0 && i < weapons.Length) Switch(i);
+    }
+
     public void AddAmmo(int weaponIndex, int amount)
     {
         if (weaponIndex >= 0 && weaponIndex < weapons.Length && weapons[weaponIndex].kind == Kind.Ranged)
@@ -318,6 +324,8 @@ public class WeaponSystem : MonoBehaviour
     void Update()
     {
         if (health == null || health.IsDead) { SetAim(0f); return; }
+
+        if (PauseMenu.IsOpen) return;
 
         // 建築モードの間は、武器をしまって何もしない
         bool building = build != null && build.Active;
@@ -351,6 +359,7 @@ public class WeaponSystem : MonoBehaviour
     // 覗く度合いに合わせて、視野、見回しの速さ、歩く速さを変える
     void SetAim(float a)
     {
+        if (Settings.Fov > 0f) baseFov = Settings.Fov;   // 設定で視野を変えたらすぐ反映する
         AimAmount = a;
         float fov = Mathf.Lerp(baseFov, Current.AimFov, a);
         if (cam != null) cam.fieldOfView = fov;

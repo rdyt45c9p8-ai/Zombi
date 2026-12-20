@@ -15,6 +15,7 @@ public class PlayerController : MonoBehaviour
     public GameObject bodyVisual;
     public bool thirdPerson;
     public Vector3 thirdPersonOffset = new Vector3(0.7f, 0.35f, -3.4f);
+    WeaponSystem ws;
     public bool uiOpen;   // クラフト画面などが開いている(マウスを出して、見回しを止める)
     // 銃を覗いているときに WeaponSystem が変える
     public float lookScale = 1f, moveScale = 1f;
@@ -63,8 +64,8 @@ public class PlayerController : MonoBehaviour
 
     void Update()
     {
+        // Esc は PauseMenu が使う(メニューが開くとマウスが出る)
         if (uiOpen) { if (CursorLocked) SetCursorLock(false); }
-        else if (GInput.EscapeDown()) SetCursorLock(false);
         else if (!CursorLocked && GInput.FireDown()) SetCursorLock(true);
 
         if (health != null && health.IsDead) return;
@@ -78,6 +79,9 @@ public class PlayerController : MonoBehaviour
         if (CursorLocked)
         {
             Vector2 look = GInput.Look() * lookScale;
+            if (ws == null) ws = GetComponent<WeaponSystem>();
+            if (ws != null) look *= Mathf.Lerp(1f, Settings.AimSensitivity, ws.AimAmount);   // 覗いているときの感度
+            if (Settings.InvertY) look.y = -look.y;
             yaw += look.x;
             pitch = Mathf.Clamp(pitch - look.y, -80f, 80f);
         }

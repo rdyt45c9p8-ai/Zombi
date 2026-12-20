@@ -19,11 +19,12 @@ public class GameHUD : MonoBehaviour
     Survival sv;
     Looting loot;
     bool showMap;
+    float fpsSmooth = 60f;
 
     // 入力は Update で読む(OnGUI は1フレームに何回も呼ばれるため)
     void Update()
     {
-        if (GInput.MapToggleDown()) showMap = !showMap;
+        if (GInput.MapToggleDown() && !PauseMenu.IsOpen) showMap = !showMap;
     }
     GUIStyle style, buttonStyle;
     static Texture2D scopeTex;
@@ -42,7 +43,7 @@ public class GameHUD : MonoBehaviour
         if (loot == null) loot = pc.GetComponent<Looting>();
         if (health == null || ws == null || ws.weapons == null || inv == null || craft == null || build == null || sv == null || loot == null) return;
 
-        float u = Screen.height / 1080f;
+        float u = Screen.height / 1080f * Settings.UiScale;
         float W = Screen.width, H = Screen.height;
         if (style == null) { style = new GUIStyle(GUI.skin.label); style.fontStyle = FontStyle.Bold; }
 
@@ -166,7 +167,7 @@ public class GameHUD : MonoBehaviour
                 "WASD Move / Shift Sprint / Space Jump / LMB Attack / RMB Aim / R Reload / 1-6 or Wheel Weapon",
                 new Color(1f, 1f, 1f, 0.8f), 22 * u, TextAnchor.MiddleCenter);
             Label(new Rect(0, H - 46 * u, W, 34 * u),
-                "E Pick up / Hold E Search / C Crouch / F Eat / G Drink / Tab Craft / B Build / M Map / V View",
+                "E Pick up / Hold E Search / C Crouch / F Eat / G Drink / Tab Craft / B Build / M Map / V View / Esc Menu",
                 new Color(1f, 1f, 1f, 0.8f), 22 * u, TextAnchor.MiddleCenter);
         }
 
@@ -176,7 +177,14 @@ public class GameHUD : MonoBehaviour
             Fill(new Rect(0, 0, W, H), new Color(0, 0, 0, 0.55f));
             Label(new Rect(0, H / 2 - 120 * u, W, 120 * u), "YOU DIED", new Color(0.9f, 0.1f, 0.1f), 100 * u, TextAnchor.MiddleCenter);
             Label(new Rect(0, H / 2, W, 60 * u), "Wave " + gm.Wave + "   Kills " + gm.Kills, Color.white, 40 * u, TextAnchor.MiddleCenter);
-            Label(new Rect(0, H / 2 + 70 * u, W, 60 * u), "Press R to restart", new Color(1f, 0.9f, 0.5f), 36 * u, TextAnchor.MiddleCenter);
+            Label(new Rect(0, H / 2 + 70 * u, W, 60 * u), "R  Restart (new game)     Esc  Menu", new Color(1f, 0.9f, 0.5f), 36 * u, TextAnchor.MiddleCenter);
+        }
+
+        // FPS(設定で出す)
+        if (Settings.ShowFps)
+        {
+            fpsSmooth = Mathf.Lerp(fpsSmooth, 1f / Mathf.Max(0.0001f, Time.unscaledDeltaTime), 0.05f);
+            Label(new Rect(W - 220 * u, 8 * u, 200 * u, 30 * u), Mathf.RoundToInt(fpsSmooth) + " FPS", Color.yellow, 22 * u, TextAnchor.MiddleRight);
         }
     }
 

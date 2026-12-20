@@ -50,14 +50,24 @@ public class GameManager : MonoBehaviour
         GameHUD.Toast("Survive the zombie waves!", 4f);
     }
 
+    // ロードしたときに、ウェーブと倒した数を戻す(休みから始まる)
+    public void Restore(int wave, int kills)
+    {
+        Wave = Mathf.Max(0, wave);
+        Kills = Mathf.Max(0, kills);
+        InBreak = true;
+        breakEnd = Time.time + 10f;
+    }
+
     void Update()
     {
         if (playerHealth == null) return;
         if (playerHealth.IsDead)
         {
-            if (GInput.ReloadDown()) GameBootstrap.Restart();
+            if (GInput.ReloadDown() && !PauseMenu.IsOpen) GameBootstrap.Restart();
             return;
         }
+        Session.PlayTime += Time.deltaTime;
 
         // 歩き回るゾンビが少なければ、少しはなれた場所に足す。遠くにはなれたものは消す
         if (ZombieAI.Roamers < RoamerTarget() && Time.time >= nextRoamer)
@@ -95,6 +105,7 @@ public class GameManager : MonoBehaviour
             // 休みのあいだに、街に資材が少し増える(仮)
             ResourcePickup.Scatter(12, pickupRoot, new System.Random(), PlayerController.Instance.transform.position, 120f);
             GameHUD.Toast("Wave " + Wave + " cleared!  +30 HP", 3f);
+            SaveSystem.Save(Session.Slot, true);   // ウェーブを守りきったら自動でセーブ
         }
     }
 

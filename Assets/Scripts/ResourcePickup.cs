@@ -9,6 +9,7 @@ public class ResourcePickup : MonoBehaviour
 
     public Res type;
     public int amount = 1;
+    public long key;   // 置いた場所の番号(拾ったものをセーブで覚えるため)
 
     Transform visual;
     float phase;
@@ -24,6 +25,7 @@ public class ResourcePickup : MonoBehaviour
         var rp = go.AddComponent<ResourcePickup>();
         rp.type = type;
         rp.amount = amount;
+        rp.key = SaveSystem.Key(pos);
 
         var vis = new GameObject("Visual").transform;
         vis.SetParent(go.transform, false);

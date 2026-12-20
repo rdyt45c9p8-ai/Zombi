@@ -38,14 +38,15 @@ public class WorldGen : MonoBehaviour
         new Color(0.15f, 0.23f, 0.12f),   // 林
     };
 
-    public static WorldGen Create(Transform parent)
+    public static WorldGen Create(Transform parent, Vector3 start)
     {
         var go = new GameObject("World");
         go.transform.SetParent(parent, false);
         var w = go.AddComponent<WorldGen>();
         I = w;
         w.BuildBase();
-        w.UpdateChunks(Vector3.zero, 300f, int.MaxValue);   // 最初の場所のまわりは、はじめに作っておく
+        w.viewRadius = Settings.ViewDistance;
+        w.UpdateChunks(start, 300f, int.MaxValue);   // 最初の場所のまわりは、はじめに作っておく
         return w;
     }
 
@@ -204,8 +205,10 @@ public class WorldGen : MonoBehaviour
             Vector3 p = new Vector3(c.R(c.x0 + 5f, c.x0 + 95f), 0f, c.R(c.z0 + 5f, c.z0 + 95f));
             if (Physics.CheckSphere(p + Vector3.up * 0.8f, 0.7f, ~0, QueryTriggerInteraction.Ignore)) continue;
             Res t = ResourcePickup.RandomType(c.rng);
-            ResourcePickup.Create(t, t == Res.Wood ? 2 + c.rng.Next(3) : 1 + c.rng.Next(2), p, c.t);
+            int amount = t == Res.Wood ? 2 + c.rng.Next(3) : 1 + c.rng.Next(2);
             i++;
+            if (SaveSystem.Taken.Contains(SaveSystem.Key(p))) continue;   // ロードしたゲームで、もう拾ったもの
+            ResourcePickup.Create(t, amount, p, c.t);
         }
         return go;
     }

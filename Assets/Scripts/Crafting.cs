@@ -117,6 +117,7 @@ public class Crafting : MonoBehaviour
     void Update()
     {
         if (health.IsDead) { if (IsOpen) SetOpen(false, false); return; }
+        if (PauseMenu.IsOpen) return;
         if (GInput.CraftToggleDown()) SetOpen(!IsOpen, true);
         else if (IsOpen && GInput.EscapeDown()) SetOpen(false, false);
     }
