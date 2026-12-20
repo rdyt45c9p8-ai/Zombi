@@ -43,7 +43,7 @@ public class GameBootstrap : MonoBehaviour
         RenderSettings.fog = true;
         RenderSettings.fogMode = FogMode.ExponentialSquared;
         RenderSettings.fogColor = fogColor;
-        RenderSettings.fogDensity = 0.012f;
+        RenderSettings.fogDensity = 0.007f;   // 広い世界なので少し遠くまで見える(仮)
         RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
         RenderSettings.ambientLight = new Color(0.42f, 0.44f, 0.48f);
 
@@ -56,79 +56,13 @@ public class GameBootstrap : MonoBehaviour
         light.intensity = 1f;
         light.shadows = LightShadows.Soft;
 
-        BuildCity(rt);
+        WorldGen.Create(rt);   // 4km四方の世界(近くの区画から作る)
         BuildPlayer(rt);
 
         var sys = new GameObject("Systems");
         sys.transform.SetParent(rt, false);
         sys.AddComponent<GameManager>();
         sys.AddComponent<GameHUD>();
-    }
-
-    void BuildCity(Transform rt)
-    {
-        var city = new GameObject("City").transform;
-        city.SetParent(rt, false);
-
-        // 地面
-        Prim.Make(PrimitiveType.Cube, "Ground", new Color(0.18f, 0.18f, 0.2f), city, new Vector3(0, -0.5f, 0), new Vector3(400, 1, 400), true);
-
-        // 見えない壁(街の外に出ないように)
-        float lim = 150f;
-        MakeWall(city, new Vector3(lim, 10, 0), new Vector3(2, 20, 2 * lim));
-        MakeWall(city, new Vector3(-lim, 10, 0), new Vector3(2, 20, 2 * lim));
-        MakeWall(city, new Vector3(0, 10, lim), new Vector3(2 * lim, 20, 2));
-        MakeWall(city, new Vector3(0, 10, -lim), new Vector3(2 * lim, 20, 2));
-
-        // 廃墟ビル(仮の箱。Resources/Models/Building があればそちらを使うこともできる拡張予定)
-        var rng = new System.Random(20261220);
-        for (int ix = -4; ix <= 4; ix++)
-        {
-            for (int iz = -4; iz <= 4; iz++)
-            {
-                if (ix == 0 && iz == 0) continue;
-                if (rng.NextDouble() < 0.1) continue;
-                float w = 12f + (float)rng.NextDouble() * 6f;
-                float d = 12f + (float)rng.NextDouble() * 6f;
-                float h = 6f + (float)rng.NextDouble() * 24f;
-                float ox = ((float)rng.NextDouble() - 0.5f) * 4f;
-                float oz = ((float)rng.NextDouble() - 0.5f) * 4f;
-                float g = 0.28f + (float)rng.NextDouble() * 0.2f;
-                Color col = new Color(g, g * 0.95f, g * 0.88f);
-                Prim.Make(PrimitiveType.Cube, "Building", col, city, new Vector3(ix * 30f + ox, h / 2f, iz * 30f + oz), new Vector3(w, h, d), true);
-
-                // 建物のわきに、探せる木箱を置く(仮)
-                if (rng.NextDouble() < 0.6)
-                {
-                    bool sideX = rng.NextDouble() < 0.5;
-                    float sgn = rng.NextDouble() < 0.5 ? -1f : 1f;
-                    Vector3 cp = new Vector3(ix * 30f + ox, 0.5f, iz * 30f + oz);
-                    if (sideX) cp.x += sgn * (w / 2f + 0.9f); else cp.z += sgn * (d / 2f + 0.9f);
-                    var crate = Prim.Make(PrimitiveType.Cube, "Crate", new Color(0.45f, 0.32f, 0.18f), city, cp, new Vector3(1.1f, 1f, 1.1f), true);
-                    LootSpot.AddTo(crate, true);
-                }
-            }
-        }
-
-        // 放置車両や瓦礫(仮の箱)
-        for (int i = 0; i < 45; i++)
-        {
-            float x = ((float)rng.NextDouble() - 0.5f) * 240f;
-            float z = ((float)rng.NextDouble() - 0.5f) * 240f;
-            if (Mathf.Abs(x) < 7f && Mathf.Abs(z) < 7f) continue;
-            Color rust = new Color(0.25f + (float)rng.NextDouble() * 0.2f, 0.15f, 0.1f);
-            var car = Prim.Make(PrimitiveType.Cube, "WreckedCar", rust, city, new Vector3(x, 0.7f, z), new Vector3(1.9f, 1.4f, 4.2f), true);
-            car.transform.rotation = Quaternion.Euler(0f, (float)rng.NextDouble() * 360f, 0f);
-            LootSpot.AddTo(car, false);   // 車の中を探せる
-        }
-    }
-
-    static void MakeWall(Transform parent, Vector3 pos, Vector3 size)
-    {
-        var go = new GameObject("Wall");
-        go.transform.SetParent(parent, false);
-        go.transform.position = pos;
-        go.AddComponent<BoxCollider>().size = size;
     }
 
     void BuildPlayer(Transform rt)
@@ -160,7 +94,7 @@ public class GameBootstrap : MonoBehaviour
         var cam = camGo.AddComponent<Camera>();
         cam.fieldOfView = 75f;
         cam.nearClipPlane = 0.05f;
-        cam.farClipPlane = 400f;
+        cam.farClipPlane = 600f;
         cam.clearFlags = CameraClearFlags.SolidColor;
         cam.backgroundColor = RenderSettings.fogColor;
         camGo.AddComponent<AudioListener>();

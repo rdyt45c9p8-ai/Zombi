@@ -41,14 +41,17 @@ public class ResourcePickup : MonoBehaviour
     }
 
     // 街のあいているところに、ランダムな資材をまとめて置く
-    public static void Scatter(int count, Transform parent, System.Random rng)
+    // center のまわり radius の中に置く(最初からある資材は WorldGen が区画ごとに置く)
+    public static void Scatter(int count, Transform parent, System.Random rng, Vector3 center, float radius)
     {
         Physics.SyncTransforms();
         int placed = 0;
         for (int tries = 0; tries < count * 10 && placed < count; tries++)
         {
-            float x = ((float)rng.NextDouble() - 0.5f) * 270f;
-            float z = ((float)rng.NextDouble() - 0.5f) * 270f;
+            float x = center.x + ((float)rng.NextDouble() - 0.5f) * 2f * radius;
+            float z = center.z + ((float)rng.NextDouble() - 0.5f) * 2f * radius;
+            x = Mathf.Clamp(x, -WorldGen.Half + 10f, WorldGen.Half - 10f);
+            z = Mathf.Clamp(z, -WorldGen.Half + 10f, WorldGen.Half - 10f);
             Vector3 pos = new Vector3(x, 0f, z);
             if (Physics.CheckSphere(pos + Vector3.up * 0.8f, 0.7f, ~0, QueryTriggerInteraction.Ignore)) continue;
             Res t = RandomType(rng);
@@ -59,7 +62,7 @@ public class ResourcePickup : MonoBehaviour
     }
 
     // 出やすさ(仮): 金属くず 28%、木材 25%、布 15%、火薬 12%、食べ物 11%、水 9%
-    static Res RandomType(System.Random rng)
+    public static Res RandomType(System.Random rng)
     {
         double v = rng.NextDouble();
         if (v < 0.28) return Res.Scrap;

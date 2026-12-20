@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// 探せる場所(放置車両、木箱)。E を押し続けると探して、資材が見つかる。1回探すと空になる
+// 探せる場所(放置車両、木箱、物置、納屋、トラクター、小屋)。E を押し続けると探して、資材が見つかる。1回探すと空になる
 // オンライン化のときは、探した結果をホストが決める形にする
 public class LootSpot : MonoBehaviour
 {
@@ -14,26 +14,35 @@ public class LootSpot : MonoBehaviour
 
     Collider col;
 
-    // 車: 金属くずや火薬が多い。木箱: 食べ物、水、木材が多い(仮)
+    // 車: 金属くずや火薬が多い。木箱: 食べ物、水、木材が多い。納屋: 木材と食べ物。トラクター: 金属くずと火薬(仮)
     static readonly Res[] CarTable = { Res.Scrap, Res.Scrap, Res.Scrap, Res.Powder, Res.Powder, Res.Cloth, Res.Water, Res.Food };
     static readonly Res[] CrateTable = { Res.Wood, Res.Wood, Res.Food, Res.Food, Res.Water, Res.Water, Res.Cloth, Res.Powder };
+    static readonly Res[] ShedTable = { Res.Wood, Res.Scrap, Res.Scrap, Res.Powder, Res.Cloth, Res.Water };
+    static readonly Res[] BarnTable = { Res.Wood, Res.Wood, Res.Food, Res.Food, Res.Cloth, Res.Powder, Res.Water };
+    static readonly Res[] TractorTable = { Res.Scrap, Res.Scrap, Res.Powder, Res.Powder, Res.Water };
 
-    public static LootSpot AddTo(GameObject go, bool crate)
+    // kind: car, crate, shed, cabin, barn, tractor
+    public static LootSpot AddTo(GameObject go, string kind)
     {
         var s = go.AddComponent<LootSpot>();
-        s.label = crate ? "crate" : "car";
-        s.searchTime = crate ? 2f : 3f;
-        s.table = crate ? CrateTable : CarTable;
+        s.label = kind;
+        switch (kind)
+        {
+            case "crate": s.searchTime = 2f; s.table = CrateTable; break;
+            case "shed":
+            case "cabin": s.searchTime = 2.5f; s.table = ShedTable; break;
+            case "barn": s.searchTime = 4f; s.table = BarnTable; break;
+            case "tractor": s.searchTime = 3f; s.table = TractorTable; break;
+            default: s.searchTime = 3f; s.table = CarTable; break;
+        }
         return s;
     }
 
-    void Awake()
-    {
-        col = GetComponent<Collider>();
-        All.Add(this);
-    }
+    void Awake() { col = GetComponent<Collider>(); }
 
-    void OnDestroy() { All.Remove(this); }
+    // 隠れている区画のものは探さない
+    void OnEnable() { All.Add(this); }
+    void OnDisable() { All.Remove(this); }
 
     // まだ探していない場所で、いちばん近いもの
     public static LootSpot Nearest(Vector3 p, float range)
@@ -43,6 +52,7 @@ public class LootSpot : MonoBehaviour
         foreach (var s in All)
         {
             if (s == null || s.searched) continue;
+            if ((s.transform.position - p).sqrMagnitude > 900f) continue;   // 30m より遠いものは調べない
             Vector3 q = s.col != null ? s.col.ClosestPoint(p) : s.transform.position;
             q.y = p.y;
             float d = Vector3.Distance(p, q);

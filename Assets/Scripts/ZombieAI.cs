@@ -293,9 +293,19 @@ public class ZombieAI : MonoBehaviour
         if (Random.value < 0.3f) { wanderTarget = transform.position; return; }
         Vector2 r = Random.insideUnitCircle.normalized * Random.Range(4f, 12f);
         Vector3 p = transform.position + new Vector3(r.x, 0f, r.y);
-        p.x = Mathf.Clamp(p.x, -140f, 140f);
-        p.z = Mathf.Clamp(p.z, -140f, 140f);
+        p.x = Mathf.Clamp(p.x, -WorldGen.Half + 10f, WorldGen.Half - 10f);
+        p.z = Mathf.Clamp(p.z, -WorldGen.Half + 10f, WorldGen.Half - 10f);
         wanderTarget = p;
+    }
+
+    // 遠くにはなれた歩き回るゾンビを消す(GameManager が使う)
+    public void Despawn()
+    {
+        if (dead) return;
+        dead = true;
+        if (roamer) Roamers--; else Alive--;
+        All.Remove(this);
+        Destroy(gameObject);
     }
 
     // プレイヤーを追いかけている、歩き回るゾンビの数(HUD の「SPOTTED」に使う)

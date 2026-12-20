@@ -18,6 +18,13 @@ public class GameHUD : MonoBehaviour
     BuildSystem build;
     Survival sv;
     Looting loot;
+    bool showMap;
+
+    // 入力は Update で読む(OnGUI は1フレームに何回も呼ばれるため)
+    void Update()
+    {
+        if (GInput.MapToggleDown()) showMap = !showMap;
+    }
     GUIStyle style, buttonStyle;
     static Texture2D scopeTex;
 
@@ -104,6 +111,14 @@ public class GameHUD : MonoBehaviour
         string zs = gm.InBreak ? "Next wave in " + Mathf.CeilToInt(gm.BreakRemaining) + "s" : "Zombies left: " + (ZombieAI.Alive + gm.ToSpawn);
         Label(new Rect(40 * u, 74 * u, 700 * u, 40 * u), zs, new Color(1f, 0.8f, 0.6f), 26 * u, TextAnchor.MiddleLeft);
 
+        // いる場所(地区、座標、向いている方角)
+        Vector3 pp = pc.transform.position;
+        string[] dirs = { "N", "NE", "E", "SE", "S", "SW", "W", "NW" };
+        string facing = dirs[Mathf.RoundToInt(Mathf.Repeat(pc.transform.eulerAngles.y, 360f) / 45f) % 8];
+        Label(new Rect(40 * u, 112 * u, 900 * u, 36 * u),
+            WorldGen.ZoneNames[(int)WorldGen.ZoneAt(pp)] + "   " + Mathf.RoundToInt(pp.x) + ", " + Mathf.RoundToInt(pp.z) + "   facing " + facing + "   [M] Map",
+            new Color(0.8f, 0.9f, 1f), 22 * u, TextAnchor.MiddleLeft);
+
         // 持っている資材
         for (int i = 0; i < Inventory.Count; i++)
         {
@@ -131,6 +146,9 @@ public class GameHUD : MonoBehaviour
             }
         }
 
+        // 地図
+        if (showMap && !health.IsDead) DrawMap(pc, u, W, H);
+
         // クラフト画面
         if (craft.IsOpen && !health.IsDead) DrawCraft(u, W, H);
 
@@ -148,7 +166,7 @@ public class GameHUD : MonoBehaviour
                 "WASD Move / Shift Sprint / Space Jump / LMB Attack / RMB Aim / R Reload / 1-6 or Wheel Weapon",
                 new Color(1f, 1f, 1f, 0.8f), 22 * u, TextAnchor.MiddleCenter);
             Label(new Rect(0, H - 46 * u, W, 34 * u),
-                "E Pick up / Hold E Search / C Crouch / F Eat / G Drink / Tab Craft / B Build / V View",
+                "E Pick up / Hold E Search / C Crouch / F Eat / G Drink / Tab Craft / B Build / M Map / V View",
                 new Color(1f, 1f, 1f, 0.8f), 22 * u, TextAnchor.MiddleCenter);
         }
 
@@ -159,6 +177,36 @@ public class GameHUD : MonoBehaviour
             Label(new Rect(0, H / 2 - 120 * u, W, 120 * u), "YOU DIED", new Color(0.9f, 0.1f, 0.1f), 100 * u, TextAnchor.MiddleCenter);
             Label(new Rect(0, H / 2, W, 60 * u), "Wave " + gm.Wave + "   Kills " + gm.Kills, Color.white, 40 * u, TextAnchor.MiddleCenter);
             Label(new Rect(0, H / 2 + 70 * u, W, 60 * u), "Press R to restart", new Color(1f, 0.9f, 0.5f), 36 * u, TextAnchor.MiddleCenter);
+        }
+    }
+
+    // 地図(M): 地区の色と太い道。白い点が自分、短い線が向いている方向
+    void DrawMap(PlayerController pc, float u, float W, float H)
+    {
+        float size = H * 0.78f;
+        float x = (W - size) / 2f, y = (H - size) / 2f;
+        Fill(new Rect(x - 12 * u, y - 52 * u, size + 24 * u, size + 64 * u), new Color(0f, 0f, 0f, 0.8f));
+        Label(new Rect(x, y - 48 * u, size, 40 * u), "MAP   (4 km x 4 km,  M to close)", Color.white, 26 * u, TextAnchor.MiddleCenter);
+        GUI.DrawTexture(new Rect(x, y, size, size), WorldGen.MapTexture());
+        Vector3 p = pc.transform.position;
+        float px = x + (p.x + WorldGen.Half) / (WorldGen.Half * 2f) * size;
+        float py = y + (1f - (p.z + WorldGen.Half) / (WorldGen.Half * 2f)) * size;
+        Vector3 f = pc.transform.forward;
+        for (int i = 1; i <= 4; i++)
+            Fill(new Rect(px + f.x * i * 4f * u - 2f * u, py - f.z * i * 4f * u - 2f * u, 4f * u, 4f * u), new Color(1f, 0.9f, 0.3f));
+        Fill(new Rect(px - 5f * u, py - 5f * u, 10f * u, 10f * u), Color.white);
+        // 地区の色の説明
+        string[] names = WorldGen.ZoneNames;
+        Color[] cols =
+        {
+            new Color(0.35f, 0.35f, 0.38f), new Color(0.48f, 0.48f, 0.5f), new Color(0.45f, 0.58f, 0.38f),
+            new Color(0.75f, 0.62f, 0.35f), new Color(0.6f, 0.66f, 0.38f), new Color(0.2f, 0.38f, 0.18f),
+        };
+        for (int i = 0; i < names.Length; i++)
+        {
+            Rect r = new Rect(x + size + 24 * u, y + i * 34 * u, 200 * u, 30 * u);
+            Fill(new Rect(r.x, r.y + 6 * u, 18 * u, 18 * u), cols[i]);
+            Label(new Rect(r.x + 26 * u, r.y, r.width, r.height), names[i], Color.white, 20 * u, TextAnchor.MiddleLeft);
         }
     }
 
