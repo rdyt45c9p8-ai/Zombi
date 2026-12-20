@@ -32,6 +32,8 @@ public static class GInput
     public static bool BuildToggleDown() { return K != null && K.bKey.wasPressedThisFrame; }
     public static bool EatDown() { return K != null && K.fKey.wasPressedThisFrame; }
     public static bool DrinkDown() { return K != null && K.gKey.wasPressedThisFrame; }
+    public static bool InteractHeld() { return K != null && K.eKey.isPressed; }
+    public static bool CrouchDown() { return K != null && K.cKey.wasPressedThisFrame; }
     public static float Scroll() { return M != null ? M.scroll.ReadValue().y : 0f; }
     public static int SlotDown()
     {
@@ -60,6 +62,8 @@ public static class GInput
     public static bool BuildToggleDown() { return Input.GetKeyDown(KeyCode.B); }
     public static bool EatDown() { return Input.GetKeyDown(KeyCode.F); }
     public static bool DrinkDown() { return Input.GetKeyDown(KeyCode.G); }
+    public static bool InteractHeld() { return Input.GetKey(KeyCode.E); }
+    public static bool CrouchDown() { return Input.GetKeyDown(KeyCode.C); }
     public static float Scroll() { return Input.mouseScrollDelta.y; }
     public static int SlotDown()
     {

@@ -96,6 +96,17 @@ public class GameBootstrap : MonoBehaviour
                 float g = 0.28f + (float)rng.NextDouble() * 0.2f;
                 Color col = new Color(g, g * 0.95f, g * 0.88f);
                 Prim.Make(PrimitiveType.Cube, "Building", col, city, new Vector3(ix * 30f + ox, h / 2f, iz * 30f + oz), new Vector3(w, h, d), true);
+
+                // 建物のわきに、探せる木箱を置く(仮)
+                if (rng.NextDouble() < 0.6)
+                {
+                    bool sideX = rng.NextDouble() < 0.5;
+                    float sgn = rng.NextDouble() < 0.5 ? -1f : 1f;
+                    Vector3 cp = new Vector3(ix * 30f + ox, 0.5f, iz * 30f + oz);
+                    if (sideX) cp.x += sgn * (w / 2f + 0.9f); else cp.z += sgn * (d / 2f + 0.9f);
+                    var crate = Prim.Make(PrimitiveType.Cube, "Crate", new Color(0.45f, 0.32f, 0.18f), city, cp, new Vector3(1.1f, 1f, 1.1f), true);
+                    LootSpot.AddTo(crate, true);
+                }
             }
         }
 
@@ -108,6 +119,7 @@ public class GameBootstrap : MonoBehaviour
             Color rust = new Color(0.25f + (float)rng.NextDouble() * 0.2f, 0.15f, 0.1f);
             var car = Prim.Make(PrimitiveType.Cube, "WreckedCar", rust, city, new Vector3(x, 0.7f, z), new Vector3(1.9f, 1.4f, 4.2f), true);
             car.transform.rotation = Quaternion.Euler(0f, (float)rng.NextDouble() * 360f, 0f);
+            LootSpot.AddTo(car, false);   // 車の中を探せる
         }
     }
 
@@ -170,5 +182,6 @@ public class GameBootstrap : MonoBehaviour
         player.AddComponent<Crafting>();
         player.AddComponent<BuildSystem>();
         player.AddComponent<Survival>();
+        player.AddComponent<Looting>();   // 車や木箱を探す
     }
 }

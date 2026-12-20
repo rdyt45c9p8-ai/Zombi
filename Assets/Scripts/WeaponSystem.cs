@@ -421,6 +421,8 @@ public class WeaponSystem : MonoBehaviour
         bool muzzleDevice = w.Has(WeaponAttachments.Att.Muzzle);
         kick = muzzleDevice ? WeaponAttachments.MuzzleKick : 1f;
         SynthAudio.Play(w.pellets > 1 ? SynthAudio.Shotgun : SynthAudio.Gun, cam.transform.position, muzzleDevice ? 0.8f * WeaponAttachments.MuzzleVolume : 0.8f);
+        // 銃声は遠くのゾンビまで届く。マズルを付けると半分(仮)
+        Noise.Make(transform.position, (w.pellets > 1 ? Noise.Shotgun : Noise.Gun) * (muzzleDevice ? 0.5f : 1f));
 
         Vector3 muzzle = mount.position + mount.forward * 0.5f;
         // 覗いているときは弾が散らばりにくい(ショットガンは少しだけ)。アタッチメントでさらに散らばりにくくなる
@@ -462,6 +464,7 @@ public class WeaponSystem : MonoBehaviour
         nextFire = Time.time + w.cooldown;
         kick = 1f;
         SynthAudio.Play(SynthAudio.Swing, transform.position, 0.7f);
+        Noise.Make(transform.position, Noise.Melee);
 
         Vector3 fwd = transform.forward;
         Vector3 center = transform.position + Vector3.up * 1f + fwd * (w.range * 0.5f);

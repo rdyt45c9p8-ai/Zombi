@@ -7,6 +7,7 @@ public class PlayerController : MonoBehaviour
 
     public float walkSpeed = 5f;
     public float sprintSpeed = 8f;
+    public float crouchSpeed = 2.5f;
     public float jumpHeight = 1.2f;
     public float gravity = -22f;
     public Transform cameraPivot;
@@ -19,11 +20,12 @@ public class PlayerController : MonoBehaviour
     public float lookScale = 1f, moveScale = 1f;
     public bool allowSprint = true;
     public bool IsSprinting { get; private set; }
+    public bool IsCrouching { get; private set; }   // C で切り替え。ゾンビに見つかりにくく、足音が出ない
 
     CharacterController cc;
     Health health;
     Survival survival;
-    float yaw, pitch, yVel;
+    float yaw, pitch, yVel, stepTimer, pivotBaseY;
 
     public bool CursorLocked { get { return Cursor.lockState == CursorLockMode.Locked; } }
 
@@ -42,6 +44,7 @@ public class PlayerController : MonoBehaviour
     void Start()
     {
         survival = GetComponent<Survival>();
+        if (cameraPivot != null) pivotBaseY = cameraPivot.localPosition.y;
         yaw = transform.eulerAngles.y;
         SetCursorLock(true);
         ApplyView();
@@ -84,9 +87,26 @@ public class PlayerController : MonoBehaviour
         Vector2 m = GInput.Move();
         Vector3 dir = transform.right * m.x + transform.forward * m.y;
         if (dir.sqrMagnitude > 1f) dir.Normalize();
+        // しゃがむ(C)。走るとしゃがむのをやめる
+        if (GInput.CrouchDown()) IsCrouching = !IsCrouching;
+        if (GInput.Sprint() && m.sqrMagnitude > 0.01f) IsCrouching = false;
+        if (cameraPivot != null)
+        {
+            Vector3 lp = cameraPivot.localPosition;
+            lp.y = Mathf.MoveTowards(lp.y, pivotBaseY - (IsCrouching ? 0.55f : 0f), Time.deltaTime * 3f);
+            cameraPivot.localPosition = lp;
+        }
         // 走るにはスタミナがいる(Survival)
         IsSprinting = GInput.Sprint() && allowSprint && m.sqrMagnitude > 0.01f && (survival == null || survival.CanSprint);
-        float speed = (IsSprinting ? sprintSpeed : walkSpeed) * moveScale;
+        float speed = (IsSprinting ? sprintSpeed : IsCrouching ? crouchSpeed : walkSpeed) * moveScale;
+
+        // 足音: 走ると遠くまで聞こえる。しゃがんでいると音が出ない(仮)
+        stepTimer -= Time.deltaTime;
+        if (cc.isGrounded && m.sqrMagnitude > 0.01f && stepTimer <= 0f)
+        {
+            stepTimer = 0.45f;
+            if (!IsCrouching) Noise.Make(transform.position, IsSprinting ? Noise.Sprint : Noise.Walk);
+        }
 
         if (cc.isGrounded && yVel < 0f) yVel = -2f;
         if (cc.isGrounded && GInput.JumpDown() && (survival == null || survival.UseStamina(survival.jumpCost)))

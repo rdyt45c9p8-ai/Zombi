@@ -17,6 +17,7 @@ public class GameHUD : MonoBehaviour
     Crafting craft;
     BuildSystem build;
     Survival sv;
+    Looting loot;
     GUIStyle style, buttonStyle;
     static Texture2D scopeTex;
 
@@ -31,7 +32,8 @@ public class GameHUD : MonoBehaviour
         if (craft == null) craft = pc.GetComponent<Crafting>();
         if (build == null) build = pc.GetComponent<BuildSystem>();
         if (sv == null) sv = pc.GetComponent<Survival>();
-        if (health == null || ws == null || ws.weapons == null || inv == null || craft == null || build == null || sv == null) return;
+        if (loot == null) loot = pc.GetComponent<Looting>();
+        if (health == null || ws == null || ws.weapons == null || inv == null || craft == null || build == null || sv == null || loot == null) return;
 
         float u = Screen.height / 1080f;
         float W = Screen.width, H = Screen.height;
@@ -69,8 +71,20 @@ public class GameHUD : MonoBehaviour
         Fill(new Rect(44 * u, H - 52 * u, 392 * u * Mathf.Clamp01(sv.stamina / sv.max), 8 * u), sv.CanSprint ? new Color(0.95f, 0.85f, 0.3f) : new Color(0.6f, 0.5f, 0.3f));
         Bar(new Rect(40 * u, H - 175 * u, 195 * u, 28 * u), "FOOD", sv.hunger / sv.max, Inventory.Colors[(int)Res.Food], u);
         Bar(new Rect(245 * u, H - 175 * u, 195 * u, 28 * u), "WATER", sv.thirst / sv.max, Inventory.Colors[(int)Res.Water], u);
+        float sx = 40f;
+        if (sv.bleeding)
+        {
+            Label(new Rect(sx * u, H - 215 * u, 200 * u, 36 * u), "BLEEDING", new Color(1f, 0.25f, 0.2f), 28 * u, TextAnchor.MiddleLeft);
+            sx += 180f;
+        }
         if (sv.infected)
-            Label(new Rect(40 * u, H - 215 * u, 400 * u, 36 * u), "INFECTED", new Color(0.5f, 1f, 0.3f), 28 * u, TextAnchor.MiddleLeft);
+            Label(new Rect(sx * u, H - 215 * u, 200 * u, 36 * u), "INFECTED", new Color(0.5f, 1f, 0.3f), 28 * u, TextAnchor.MiddleLeft);
+
+        // 見つかっているか(歩き回るゾンビに追われていると SPOTTED)、しゃがんでいるか
+        if (ZombieAI.RoamersHunting() > 0)
+            Label(new Rect(40 * u, H - 255 * u, 400 * u, 36 * u), "SPOTTED", new Color(1f, 0.3f, 0.2f), 28 * u, TextAnchor.MiddleLeft);
+        else if (pc.IsCrouching)
+            Label(new Rect(40 * u, H - 255 * u, 400 * u, 36 * u), "CROUCHING - hidden", new Color(0.7f, 0.85f, 0.75f), 24 * u, TextAnchor.MiddleLeft);
 
         // 武器・弾
         var w = ws.Current;
@@ -104,6 +118,19 @@ public class GameHUD : MonoBehaviour
                 "[E] Pick up " + Inventory.Names[(int)inv.Nearest.type] + " x" + inv.Nearest.amount,
                 new Color(1f, 0.95f, 0.6f), 28 * u, TextAnchor.MiddleCenter);
 
+        // 探せる場所(車や木箱)が近くにあるとき
+        if (loot.Target != null && !craft.IsOpen && !health.IsDead)
+        {
+            Label(new Rect(0, H / 2 + 50 * u, W, 40 * u), "[Hold E] Search " + loot.Target.label,
+                new Color(1f, 0.95f, 0.6f), 28 * u, TextAnchor.MiddleCenter);
+            if (loot.Progress > 0f)
+            {
+                Rect pr = new Rect(W / 2f - 150 * u, H / 2 + 95 * u, 300 * u, 14 * u);
+                Fill(pr, new Color(0, 0, 0, 0.6f));
+                Fill(new Rect(pr.x + 2 * u, pr.y + 2 * u, (pr.width - 4 * u) * Mathf.Clamp01(loot.Progress), pr.height - 4 * u), new Color(1f, 0.85f, 0.3f));
+            }
+        }
+
         // クラフト画面
         if (craft.IsOpen && !health.IsDead) DrawCraft(u, W, H);
 
@@ -121,7 +148,7 @@ public class GameHUD : MonoBehaviour
                 "WASD Move / Shift Sprint / Space Jump / LMB Attack / RMB Aim / R Reload / 1-6 or Wheel Weapon",
                 new Color(1f, 1f, 1f, 0.8f), 22 * u, TextAnchor.MiddleCenter);
             Label(new Rect(0, H - 46 * u, W, 34 * u),
-                "E Pick up / F Eat / G Drink / Tab Craft / B Build / V View / Esc Cursor",
+                "E Pick up / Hold E Search / C Crouch / F Eat / G Drink / Tab Craft / B Build / V View",
                 new Color(1f, 1f, 1f, 0.8f), 22 * u, TextAnchor.MiddleCenter);
         }
 

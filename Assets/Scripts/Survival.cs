@@ -1,22 +1,24 @@
 using UnityEngine;
 
-// 生き残るための体の状態: 空腹、のどの渇き、スタミナ、感染
+// 生き残るための体の状態: 空腹、のどの渇き、スタミナ、感染、出血
 // F で食べる、G で飲む。オンライン化のときは、数値の持ち主をホストにする
 public class Survival : MonoBehaviour
 {
     public float max = 100f;
     public float hunger = 100f, thirst = 100f, stamina = 100f;
     public bool infected;
+    public bool bleeding;   // 出血中は体力が少しずつ減る。包帯か救急キットで止まる
 
     // 減る速さ・増える速さ(1秒あたり)。すべて仮
     public float hungerRate = 0.2f, thirstRate = 0.28f;
     public float staminaDrain = 22f, staminaRegen = 16f, jumpCost = 12f;
     public float infectChance = 0.15f;   // ゾンビにたたかれたとき感染する確率
+    public float bleedChance = 0.3f;     // ゾンビにたたかれたとき出血する確率
 
     Health health;
     Inventory inv;
     PlayerController pc;
-    float hurtTick, infectTick, regenDelay;
+    float hurtTick, infectTick, bleedTick, regenDelay;
     bool exhausted;   // スタミナが0になったら、少し戻るまで走れない
     bool warnedHunger, warnedThirst;
 
@@ -41,9 +43,21 @@ public class Survival : MonoBehaviour
     // ゾンビにたたかれたとき
     public void OnBitten()
     {
+        if (!bleeding && Random.value < bleedChance)
+        {
+            bleeding = true;
+            GameHUD.Toast("Bleeding!  Use a Bandage", 3f);
+        }
         if (infected || Random.value >= infectChance) return;
         infected = true;
         GameHUD.Toast("Infected!  Craft an Antidote", 3f);
+    }
+
+    public void StopBleeding()
+    {
+        if (!bleeding) return;
+        bleeding = false;
+        GameHUD.Toast("Bleeding stopped", 2f);
     }
 
     public void Cure()
@@ -92,6 +106,17 @@ public class Survival : MonoBehaviour
             {
                 hurtTick = 2f;
                 health.Damage(hunger <= 0f && thirst <= 0f ? 2f : 1f);
+            }
+        }
+
+        // 出血していると、体力が少しずつ減る
+        if (bleeding)
+        {
+            bleedTick -= dt;
+            if (bleedTick <= 0f)
+            {
+                bleedTick = 1.5f;
+                health.Damage(1f);
             }
         }
 

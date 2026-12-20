@@ -17,7 +17,7 @@
 - 効果音は今は自動生成の仮の音(SynthAudio.cs)。あとで本物の音に差し替える。
 
 ## 現在の状態(試作1)
-- `Assets/Scripts` に入っているもの(GitHubのリポジトリにも同じものを入れてある): GameBootstrap(街とプレイヤーの自動生成)、PlayerController、WeaponSystem、ZombieAI、GameManager(ウェーブ)、GameHUD、GInput、Health、Prim、SynthAudio、Inventory(資材)、ResourcePickup(落ちている資材)、Crafting(クラフト)、BuildSystem(建築)、BuildPiece(置いた壁や罠)、Survival(空腹、のどの渇き、スタミナ、感染)、WeaponAttachments(武器のアタッチメント)。
+- `Assets/Scripts` に入っているもの(GitHubのリポジトリにも同じものを入れてある): GameBootstrap(街とプレイヤーの自動生成)、PlayerController、WeaponSystem、ZombieAI、GameManager(ウェーブ)、GameHUD、GInput、Health、Prim、SynthAudio、Inventory(資材)、ResourcePickup(落ちている資材)、Crafting(クラフト)、BuildSystem(建築)、BuildPiece(置いた壁や罠)、Survival(空腹、のどの渇き、スタミナ、感染、出血)、WeaponAttachments(武器のアタッチメント)、Noise(音)、LootSpot(探せる場所)、Looting(探す)。
 - `Assets/Editor` に入っているもの: SetupWeaponModels(銃の素材を Resources/Models にコピーする道具)。
 - どのシーンでも再生ボタンだけで遊べる(必要なものはスクリプトが自動で生成する)。
 - 入力は新Input Systemと旧Input Managerのどちらでも動くよう GInput.cs にまとめてある。入力は必ずここを通す。
@@ -90,7 +90,14 @@
   - 部品の名前(Optic_、MuzzleDevice_、Foregrip_、TacticalDevice_ など)で分けている。レールや台座は近いほうと一緒に出す。
   - 付けたものは、HUDの武器の名前の上に出る。今はまだ外せない(仮)。
   - 付けるのは WeaponSystem.TryAttach にまとめてある(あとでホストに頼む形にする)。
-- 次にやること: 扉、壊れた壁の修理、アタッチメントを外す・付け替える。
+- 5回目(済み): サバイバルらしさ(有名なサバイバルゲームによくある仕組みを参考にした。名前や見た目はまねしない)。数字はすべて仮。
+  - 探す: 放置車両と木箱(建物のわき)の近くで E を押し続けると、資材が見つかる。1回探すと暗くなって空になる。車は金属くずや火薬、木箱は食べ物、水、木材が多い。
+  - 出血: ゾンビにたたかれると30%の確率で出血して、体力が少しずつ減る。包帯か救急キットで止まる。
+  - 歩き回るゾンビ: 街に18体いて、うろうろしている(減ったら遠くに足す)。ウェーブの数には入らない。
+    前の方20m以内で壁にさえぎられていないと見つかる(4m以内なら必ず)。見つかると追いかけてきて、10秒見失うとあきらめる。HUDに「SPOTTED」が出る。
+  - しゃがむ: C で切り替え。遅くなるが、見つかる距離が半分になり、足音が出ない。
+  - 音(Noise.cs): 銃声(55m、ショットガン70m、マズルを付けると半分)、走る足音(14m)、歩く足音(5m)、探す音(6m)、剣(6m)。聞こえたゾンビは音のした場所を見にくる。
+- 次にやること: 扉、壊れた壁の修理、アタッチメントを外す・付け替える。サバイバルの続き(疲れと睡眠、体温と天気、持ち物の重さ、料理など)。
 
 ## 作る順番
 1. 試作1: 移動、視点切り替え、銃と剣、ゾンビ、ウェーブ(完了)

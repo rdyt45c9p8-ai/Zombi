@@ -12,8 +12,9 @@ public class GameManager : MonoBehaviour
     public float BreakRemaining { get { return Mathf.Max(0f, breakEnd - Time.time); } }
     public float StartTime { get; private set; }
     public int maxAlive = 20;
+    public int roamerCount = 18;   // 街を歩き回るゾンビの数(仮)
 
-    float breakEnd, nextSpawn;
+    float breakEnd, nextSpawn, nextRoamer;
     Health playerHealth;
     Transform zombieRoot, pickupRoot;
 
@@ -21,6 +22,8 @@ public class GameManager : MonoBehaviour
     {
         I = this;
         ZombieAI.Alive = 0;
+        ZombieAI.Roamers = 0;
+        ZombieAI.All.Clear();
         zombieRoot = new GameObject("Zombies").transform;
         zombieRoot.SetParent(transform.parent, false);
         pickupRoot = new GameObject("Pickups").transform;
@@ -41,6 +44,8 @@ public class GameManager : MonoBehaviour
         breakEnd = Time.time + 6f;
         // 街に資材を置く(数は仮)
         ResourcePickup.Scatter(70, pickupRoot, new System.Random());
+        // 街を歩き回るゾンビ(音や姿で気づいて寄ってくる)
+        for (int i = 0; i < roamerCount; i++) SpawnRoamer(35f);
         GameHUD.Toast("Survive the zombie waves!", 4f);
     }
 
@@ -51,6 +56,13 @@ public class GameManager : MonoBehaviour
         {
             if (GInput.ReloadDown()) GameBootstrap.Restart();
             return;
+        }
+
+        // 歩き回るゾンビが減ったら、遠くに少しずつ足す
+        if (ZombieAI.Roamers < roamerCount && Time.time >= nextRoamer)
+        {
+            nextRoamer = Time.time + 4f;
+            SpawnRoamer(55f);
         }
 
         if (InBreak)
@@ -101,6 +113,22 @@ public class GameManager : MonoBehaviour
             pos.y = 0.1f;
             if (Physics.CheckSphere(pos + Vector3.up * 1f, 0.9f, ~0, QueryTriggerInteraction.Ignore)) continue;
             ZombieAI.Create(pos, Wave, zombieRoot);
+            return true;
+        }
+        return false;
+    }
+
+    // 歩き回るゾンビを、プレイヤーから minDist 以上はなれた場所に出す
+    bool SpawnRoamer(float minDist)
+    {
+        var p = PlayerController.Instance;
+        if (p == null) return false;
+        for (int i = 0; i < 20; i++)
+        {
+            Vector3 pos = new Vector3(Random.Range(-135f, 135f), 0.1f, Random.Range(-135f, 135f));
+            if ((pos - p.transform.position).magnitude < minDist) continue;
+            if (Physics.CheckSphere(pos + Vector3.up * 1f, 0.9f, ~0, QueryTriggerInteraction.Ignore)) continue;
+            ZombieAI.Create(pos, Mathf.Max(1, Wave), zombieRoot, true);
             return true;
         }
         return false;
