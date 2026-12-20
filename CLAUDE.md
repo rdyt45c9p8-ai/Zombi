@@ -17,7 +17,7 @@
 - 効果音は今は自動生成の仮の音(SynthAudio.cs)。あとで本物の音に差し替える。
 
 ## 現在の状態(試作1)
-- `Assets/Scripts` に入っているもの(GitHubのリポジトリにも同じものを入れてある): GameBootstrap(街とプレイヤーの自動生成)、PlayerController、WeaponSystem、ZombieAI、GameManager(ウェーブ)、GameHUD、GInput、Health、Prim、SynthAudio、Inventory(資材)、ResourcePickup(落ちている資材)、Crafting(クラフト)、BuildSystem(建築)、BuildPiece(置いた壁や罠)。
+- `Assets/Scripts` に入っているもの(GitHubのリポジトリにも同じものを入れてある): GameBootstrap(街とプレイヤーの自動生成)、PlayerController、WeaponSystem、ZombieAI、GameManager(ウェーブ)、GameHUD、GInput、Health、Prim、SynthAudio、Inventory(資材)、ResourcePickup(落ちている資材)、Crafting(クラフト)、BuildSystem(建築)、BuildPiece(置いた壁や罠)、Survival(空腹、のどの渇き、スタミナ、感染)。
 - `Assets/Editor` に入っているもの: SetupWeaponModels(銃の素材を Resources/Models にコピーする道具)。
 - どのシーンでも再生ボタンだけで遊べる(必要なものはスクリプトが自動で生成する)。
 - 入力は新Input Systemと旧Input Managerのどちらでも動くよう GInput.cs にまとめてある。入力は必ずここを通す。
@@ -71,6 +71,14 @@
   - ゾンビは、行く手を壁にふさがれるとたたいて壊す。罠は上を通ったゾンビにダメージを与えて遅くし、使うたびに回数が減る。
   - 見た目は `Resources/Models` に `LowCover` `WoodWall` `MetalWall` `SpikeTrap` を置くと差し替わる。
   - 置くのは BuildSystem.TryPlace にまとめてある(あとでホストに頼む形にする)。
+- 3回目(済み): サバイバルの要素(Survival.cs)。数字はすべて仮。
+  - 空腹(FOOD)とのどの渇き(WATER)は時間で減る。走っている間は2倍の速さで減る。0になると体力が少しずつ減る(両方0だと2倍)。25より下になると警告が出る。
+  - F で食べる(FOODを1個使って +35)、G で飲む(WATERを1個使って +40)。
+  - スタミナ: 走ると減り、止まって1秒たつと回復する。ジャンプでも減る。使い切ると25まで回復するまで走れない。
+  - 感染: ゾンビにかまれると15%の確率で感染する。感染中は体力が少しずつ減り、スタミナの回復が遅くなる。解毒剤か救急キットで治る。
+  - 資材に FOOD(食べ物)と WATER(水)を追加(全部で6種類)。街に落ちていて、倒したゾンビも食べ物を落とすことがある。見た目は `Resources/Models` に `Food` `Water` を置くと差し替わる。
+  - クラフトに追加したもの: 解毒剤(火薬2、布1)、きれいな水x2(布1、木材1)。救急キットは感染も治す。
+  - HUDに、スタミナ、FOOD、WATER のバーと「INFECTED」の表示を追加。
 - 次にやること: 武器のアタッチメントのクラフト(スコープや赤い点の照準器を付け替える)、扉、壊れた壁の修理。
 
 ## 作る順番

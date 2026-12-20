@@ -1,20 +1,22 @@
 using UnityEngine;
 
 // 資材の種類
-public enum Res { Scrap, Wood, Cloth, Powder }
+public enum Res { Scrap, Wood, Cloth, Powder, Food, Water }
 
 // プレイヤーが持っている資材と、近くの資材を拾う処理
 // オンライン化のときは、数の持ち主をホストにする(拾う・使うはホストに頼む形にする)
 public class Inventory : MonoBehaviour
 {
-    public const int Count = 4;
-    public static readonly string[] Names = { "SCRAP", "WOOD", "CLOTH", "POWDER" };
+    public const int Count = 6;
+    public static readonly string[] Names = { "SCRAP", "WOOD", "CLOTH", "POWDER", "FOOD", "WATER" };
     public static readonly Color[] Colors =
     {
         new Color(0.55f, 0.57f, 0.6f),   // 金属くず
         new Color(0.5f, 0.33f, 0.18f),   // 木材
         new Color(0.85f, 0.82f, 0.7f),   // 布
         new Color(0.25f, 0.25f, 0.22f),  // 火薬
+        new Color(0.85f, 0.45f, 0.2f),   // 食べ物(缶詰)
+        new Color(0.35f, 0.65f, 0.95f),  // 水
     };
 
     public int[] amounts = new int[Count];
@@ -34,6 +36,8 @@ public class Inventory : MonoBehaviour
         amounts[(int)Res.Scrap] = 4;
         amounts[(int)Res.Cloth] = 2;
         amounts[(int)Res.Powder] = 4;
+        amounts[(int)Res.Food] = 1;
+        amounts[(int)Res.Water] = 1;
     }
 
     public int Get(Res r) { return amounts[(int)r]; }

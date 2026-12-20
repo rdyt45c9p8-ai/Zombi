@@ -16,6 +16,7 @@ public class GameHUD : MonoBehaviour
     Inventory inv;
     Crafting craft;
     BuildSystem build;
+    Survival sv;
     GUIStyle style, buttonStyle;
     static Texture2D scopeTex;
 
@@ -29,7 +30,8 @@ public class GameHUD : MonoBehaviour
         if (inv == null) inv = pc.GetComponent<Inventory>();
         if (craft == null) craft = pc.GetComponent<Crafting>();
         if (build == null) build = pc.GetComponent<BuildSystem>();
-        if (health == null || ws == null || ws.weapons == null || inv == null || craft == null || build == null) return;
+        if (sv == null) sv = pc.GetComponent<Survival>();
+        if (health == null || ws == null || ws.weapons == null || inv == null || craft == null || build == null || sv == null) return;
 
         float u = Screen.height / 1080f;
         float W = Screen.width, H = Screen.height;
@@ -61,6 +63,14 @@ public class GameHUD : MonoBehaviour
         float frac = Mathf.Clamp01(health.current / health.max);
         Fill(new Rect(44 * u, H - 86 * u, 392 * u * frac, 26 * u), Color.Lerp(new Color(0.8f, 0.1f, 0.1f), new Color(0.2f, 0.8f, 0.2f), frac));
         Label(new Rect(40 * u, H - 135 * u, 400 * u, 40 * u), "HP " + Mathf.CeilToInt(health.current), Color.white, 30 * u, TextAnchor.MiddleLeft);
+
+        // スタミナ(体力バーのすぐ下)、空腹とのどの渇き(上)、感染
+        Fill(new Rect(44 * u, H - 52 * u, 392 * u, 8 * u), new Color(0, 0, 0, 0.6f));
+        Fill(new Rect(44 * u, H - 52 * u, 392 * u * Mathf.Clamp01(sv.stamina / sv.max), 8 * u), sv.CanSprint ? new Color(0.95f, 0.85f, 0.3f) : new Color(0.6f, 0.5f, 0.3f));
+        Bar(new Rect(40 * u, H - 175 * u, 195 * u, 28 * u), "FOOD", sv.hunger / sv.max, Inventory.Colors[(int)Res.Food], u);
+        Bar(new Rect(245 * u, H - 175 * u, 195 * u, 28 * u), "WATER", sv.thirst / sv.max, Inventory.Colors[(int)Res.Water], u);
+        if (sv.infected)
+            Label(new Rect(40 * u, H - 215 * u, 400 * u, 36 * u), "INFECTED", new Color(0.5f, 1f, 0.3f), 28 * u, TextAnchor.MiddleLeft);
 
         // 武器・弾
         var w = ws.Current;
@@ -106,7 +116,7 @@ public class GameHUD : MonoBehaviour
                 "WASD Move / Shift Sprint / Space Jump / LMB Attack / RMB Aim / R Reload / 1-6 or Wheel Weapon",
                 new Color(1f, 1f, 1f, 0.8f), 22 * u, TextAnchor.MiddleCenter);
             Label(new Rect(0, H - 46 * u, W, 34 * u),
-                "E Pick up / Tab Craft / B Build / V View / Esc Cursor",
+                "E Pick up / F Eat / G Drink / Tab Craft / B Build / V View / Esc Cursor",
                 new Color(1f, 1f, 1f, 0.8f), 22 * u, TextAnchor.MiddleCenter);
         }
 
@@ -118,6 +128,16 @@ public class GameHUD : MonoBehaviour
             Label(new Rect(0, H / 2, W, 60 * u), "Wave " + gm.Wave + "   Kills " + gm.Kills, Color.white, 40 * u, TextAnchor.MiddleCenter);
             Label(new Rect(0, H / 2 + 70 * u, W, 60 * u), "Press R to restart", new Color(1f, 0.9f, 0.5f), 36 * u, TextAnchor.MiddleCenter);
         }
+    }
+
+    // 小さな横長のバー(空腹、のどの渇きなど)。少なくなると赤くなる
+    void Bar(Rect r, string name, float frac, Color c, float u)
+    {
+        frac = Mathf.Clamp01(frac);
+        Fill(r, new Color(0, 0, 0, 0.6f));
+        Color fill = frac < 0.25f ? new Color(0.85f, 0.2f, 0.15f) : c;
+        Fill(new Rect(r.x + 3 * u, r.y + 3 * u, (r.width - 6 * u) * frac, r.height - 6 * u), fill);
+        Label(new Rect(r.x + 8 * u, r.y, r.width - 8 * u, r.height), name + " " + Mathf.CeilToInt(frac * 100f), Color.white, 18 * u, TextAnchor.MiddleLeft);
     }
 
     // スコープの画面: 丸の外を黒くして、十字線を引く

@@ -19,6 +19,7 @@ public class Crafting : MonoBehaviour
     WeaponSystem ws;
     Health health;
     PlayerController pc;
+    Survival survival;
 
     // 武器の番号(WeaponSystem.Awake の並び)
     const int Pistol = 0, Shotgun = 1, Assault = 2, Heavy = 3, Marksman = 4;
@@ -38,8 +39,15 @@ public class Crafting : MonoBehaviour
             R("Rifle ammo x30", new[] { Res.Scrap, Res.Powder }, new[] { 2, 2 }, c => { c.ws.AddAmmo(Assault, 30); c.ws.AddAmmo(Heavy, 30); }),
             R("Marksman ammo x8", new[] { Res.Scrap, Res.Powder }, new[] { 1, 2 }, c => c.ws.AddAmmo(Marksman, 8)),
             R("Bandage (+25 HP)", new[] { Res.Cloth }, new[] { 2 }, c => c.health.Heal(25f)),
-            R("Medkit (+60 HP)", new[] { Res.Cloth, Res.Scrap, Res.Powder }, new[] { 3, 1, 1 }, c => c.health.Heal(60f)),
+            R("Medkit (+60 HP, cure)", new[] { Res.Cloth, Res.Scrap, Res.Powder }, new[] { 3, 1, 1 }, c => { c.health.Heal(60f); c.survival.Cure(); }),
+            R("Antidote (cure infection)", new[] { Res.Powder, Res.Cloth }, new[] { 2, 1 }, c => c.survival.Cure()),
+            R("Clean water x2 (filter)", new[] { Res.Cloth, Res.Wood }, new[] { 1, 1 }, c => c.inv.Add(Res.Water, 2)),
         };
+    }
+
+    void Start()
+    {
+        survival = GetComponent<Survival>();   // Survival は Crafting のあとに付くので Start で探す
     }
 
     static Recipe R(string name, Res[] res, int[] amt, System.Action<Crafting> make)

@@ -169,5 +169,6 @@ public class GameBootstrap : MonoBehaviour
         player.AddComponent<Inventory>();
         player.AddComponent<Crafting>();
         player.AddComponent<BuildSystem>();
+        player.AddComponent<Survival>();
     }
 }

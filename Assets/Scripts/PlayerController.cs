@@ -18,9 +18,11 @@ public class PlayerController : MonoBehaviour
     // 銃を覗いているときに WeaponSystem が変える
     public float lookScale = 1f, moveScale = 1f;
     public bool allowSprint = true;
+    public bool IsSprinting { get; private set; }
 
     CharacterController cc;
     Health health;
+    Survival survival;
     float yaw, pitch, yVel;
 
     public bool CursorLocked { get { return Cursor.lockState == CursorLockMode.Locked; } }
@@ -39,6 +41,7 @@ public class PlayerController : MonoBehaviour
 
     void Start()
     {
+        survival = GetComponent<Survival>();
         yaw = transform.eulerAngles.y;
         SetCursorLock(true);
         ApplyView();
@@ -81,10 +84,13 @@ public class PlayerController : MonoBehaviour
         Vector2 m = GInput.Move();
         Vector3 dir = transform.right * m.x + transform.forward * m.y;
         if (dir.sqrMagnitude > 1f) dir.Normalize();
-        float speed = (GInput.Sprint() && allowSprint ? sprintSpeed : walkSpeed) * moveScale;
+        // 走るにはスタミナがいる(Survival)
+        IsSprinting = GInput.Sprint() && allowSprint && m.sqrMagnitude > 0.01f && (survival == null || survival.CanSprint);
+        float speed = (IsSprinting ? sprintSpeed : walkSpeed) * moveScale;
 
         if (cc.isGrounded && yVel < 0f) yVel = -2f;
-        if (cc.isGrounded && GInput.JumpDown()) yVel = Mathf.Sqrt(jumpHeight * -2f * gravity);
+        if (cc.isGrounded && GInput.JumpDown() && (survival == null || survival.UseStamina(survival.jumpCost)))
+            yVel = Mathf.Sqrt(jumpHeight * -2f * gravity);
         yVel += gravity * Time.deltaTime;
 
         cc.Move((dir * speed + Vector3.up * yVel) * Time.deltaTime);

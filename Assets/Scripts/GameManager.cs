@@ -113,7 +113,7 @@ public class GameManager : MonoBehaviour
         if (Random.value < 0.45f)
         {
             float v = Random.value;
-            Res t = v < 0.45f ? Res.Scrap : v < 0.75f ? Res.Powder : Res.Cloth;
+            Res t = v < 0.4f ? Res.Scrap : v < 0.65f ? Res.Powder : v < 0.85f ? Res.Cloth : Res.Food;
             ResourcePickup.Create(t, Random.Range(1, 3), new Vector3(pos.x, 0f, pos.z), pickupRoot);
         }
     }

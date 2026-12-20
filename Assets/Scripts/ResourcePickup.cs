@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 // 街に落ちている資材(近づいて E で拾う)
-// 見た目は Resources/Models/Scrap, Wood, Cloth, Powder があればそれに差し替わる
+// 見た目は Resources/Models/Scrap, Wood, Cloth, Powder, Food, Water があればそれに差し替わる
 public class ResourcePickup : MonoBehaviour
 {
     public static readonly List<ResourcePickup> All = new List<ResourcePickup>();
@@ -52,20 +52,22 @@ public class ResourcePickup : MonoBehaviour
             Vector3 pos = new Vector3(x, 0f, z);
             if (Physics.CheckSphere(pos + Vector3.up * 0.8f, 0.7f, ~0, QueryTriggerInteraction.Ignore)) continue;
             Res t = RandomType(rng);
-            int n = t == Res.Wood ? 2 + rng.Next(3) : 1 + rng.Next(3);
+            int n = t == Res.Wood ? 2 + rng.Next(3) : 1 + rng.Next(t == Res.Food || t == Res.Water ? 2 : 3);
             Create(t, n, pos, parent);
             placed++;
         }
     }
 
-    // 出やすさ(仮): 金属くず 35%、木材 30%、布 20%、火薬 15%
+    // 出やすさ(仮): 金属くず 28%、木材 25%、布 15%、火薬 12%、食べ物 11%、水 9%
     static Res RandomType(System.Random rng)
     {
         double v = rng.NextDouble();
-        if (v < 0.35) return Res.Scrap;
-        if (v < 0.65) return Res.Wood;
-        if (v < 0.85) return Res.Cloth;
-        return Res.Powder;
+        if (v < 0.28) return Res.Scrap;
+        if (v < 0.53) return Res.Wood;
+        if (v < 0.68) return Res.Cloth;
+        if (v < 0.80) return Res.Powder;
+        if (v < 0.91) return Res.Food;
+        return Res.Water;
     }
 
     void Update()

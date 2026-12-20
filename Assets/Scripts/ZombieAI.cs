@@ -13,6 +13,7 @@ public class ZombieAI : MonoBehaviour
     Health health;
     CharacterController cc;
     Health playerHealth;
+    Survival playerSurvival;
     Transform player;
     Renderer[] rends;
     Color[] baseColors;
@@ -119,6 +120,7 @@ public class ZombieAI : MonoBehaviour
             if (pc == null) return;
             player = pc.transform;
             playerHealth = pc.GetComponent<Health>();
+            playerSurvival = pc.GetComponent<Survival>();
         }
 
         Vector3 to = player.position - transform.position;
@@ -159,6 +161,7 @@ public class ZombieAI : MonoBehaviour
             {
                 nextAttack = Time.time + attackCooldown;
                 playerHealth.Damage(attackDamage);
+                if (playerSurvival != null) playerSurvival.OnBitten();
                 SynthAudio.Play(SynthAudio.Hurt, player.position, 0.8f);
                 GameHUD.DamageFlash();
             }
