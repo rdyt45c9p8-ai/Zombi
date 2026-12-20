@@ -20,6 +20,21 @@ public class WeaponSystem : MonoBehaviour
         public Vector3 aimPos;      // 覗いたときの銃の位置(BuildModels で形から計算する)
         public Quaternion aimRot = Quaternion.identity;   // 覗いたときの銃の傾き(前と後ろの照準を一直線にする)
         public GameObject model;
+        // アタッチメント(WeaponAttachments.Att の順)
+        public string kitName;      // アタッチメントの部品が入った素材(Resources/Models/<kitName>.prefab)
+        public bool[] att = new bool[WeaponAttachments.Count];      // 付けている
+        public bool[] attOk = new bool[WeaponAttachments.Count];    // 付けられる
+        public GameObject[] attObj = new GameObject[WeaponAttachments.Count];
+        public bool Has(WeaponAttachments.Att a) { return att[(int)a]; }
+        public float AimFov
+        {
+            get
+            {
+                if (Has(WeaponAttachments.Att.Scope)) return WeaponAttachments.ScopeFov;
+                if (Has(WeaponAttachments.Att.RedDot)) return aimFov * WeaponAttachments.RedDotFov;
+                return aimFov;
+            }
+        }
     }
 
     public Transform mount;
@@ -45,21 +60,21 @@ public class WeaponSystem : MonoBehaviour
         // 数値はすべて仮(試作5で調整する)
         weapons = new Weapon[]
         {
-            new Weapon { name = "PISTOL", modelName = "Pistol", shape = Shape.Pistol, kind = Kind.Ranged, aimFov = 60f,
+            new Weapon { name = "PISTOL", modelName = "Pistol", kitName = "PistolKit", shape = Shape.Pistol, kind = Kind.Ranged, aimFov = 60f,
                          damage = 25f, range = 90f, cooldown = 0.22f, spread = 0.4f,
                          magSize = 12, ammoInMag = 12, reserve = 60, reloadTime = 1.2f },
-            new Weapon { name = "SHOTGUN", modelName = "Shotgun", shape = Shape.Shotgun, kind = Kind.Ranged, aimFov = 62f,
+            new Weapon { name = "SHOTGUN", modelName = "Shotgun", kitName = "ShotgunKit", shape = Shape.Shotgun, kind = Kind.Ranged, aimFov = 62f,
                          damage = 9f, range = 35f, cooldown = 0.9f, spread = 4f, pellets = 8,
                          magSize = 6, ammoInMag = 6, reserve = 24, reloadTime = 2.0f },
-            // アサルトライフルはスコープ付き(素材の AR_45_Optic_Scope_9)
-            new Weapon { name = "ASSAULT RIFLE", modelName = "AssaultRifleScope", shape = Shape.Rifle, kind = Kind.Ranged,
-                         aimFov = 26f, scope = true,
+            // スコープはアタッチメントとしてクラフトで付ける(ライフルだけ)
+            new Weapon { name = "ASSAULT RIFLE", modelName = "AssaultRifle", kitName = "AssaultRifleKit", shape = Shape.Rifle, kind = Kind.Ranged,
+                         aimFov = 52f,
                          damage = 18f, range = 110f, cooldown = 0.1f, spread = 0.7f, auto = true,
                          magSize = 30, ammoInMag = 30, reserve = 90, reloadTime = 1.8f },
-            new Weapon { name = "HEAVY RIFLE", modelName = "HeavyRifle", shape = Shape.Rifle, kind = Kind.Ranged, aimFov = 55f,
+            new Weapon { name = "HEAVY RIFLE", modelName = "HeavyRifle", kitName = "HeavyRifleKit", shape = Shape.Rifle, kind = Kind.Ranged, aimFov = 55f,
                          damage = 27f, range = 110f, cooldown = 0.14f, spread = 1.0f, auto = true,
                          magSize = 30, ammoInMag = 30, reserve = 60, reloadTime = 2.2f },
-            new Weapon { name = "MARKSMAN RIFLE", modelName = "MarksmanRifle", shape = Shape.Marksman, kind = Kind.Ranged, aimFov = 45f,
+            new Weapon { name = "MARKSMAN RIFLE", modelName = "MarksmanRifle", kitName = "MarksmanRifleKit", shape = Shape.Marksman, kind = Kind.Ranged, aimFov = 45f,
                          damage = 70f, range = 160f, cooldown = 0.4f, spread = 0.1f,
                          magSize = 8, ammoInMag = 8, reserve = 24, reloadTime = 2.4f },
             new Weapon { name = "SWORD", modelName = "Sword", shape = Shape.Sword, kind = Kind.Melee,
@@ -91,8 +106,15 @@ public class WeaponSystem : MonoBehaviour
             var root = new GameObject(w.name);
             root.transform.SetParent(mount, false);
 
-            // Resources/Models/Pistol などがあればそれを使う
-            var custom = Prim.TryLoadModel(w.modelName, root.transform);
+            // Resources/Models に、アタッチメントの部品が入った素材(PistolKit など)があればそれを使う。
+            // なければ Pistol などを使う(アタッチメントは付けられない)
+            GameObject custom = null;
+            if (!string.IsNullOrEmpty(w.kitName))
+            {
+                custom = Prim.TryLoadModel(w.kitName, root.transform);
+                if (custom != null) WeaponAttachments.Split(w, custom.transform, w.shape == Shape.Rifle);
+            }
+            if (custom == null) custom = Prim.TryLoadModel(w.modelName, root.transform);
             if (custom != null)
             {
                 if (w.kind == Kind.Ranged) FitGun(custom.transform, root.transform);
@@ -137,17 +159,35 @@ public class WeaponSystem : MonoBehaviour
     // 覗いたときの位置
     // 弾は画面の真ん中に飛ぶので、前の照準(フロントサイト)の先がちょうど画面の真ん中に来るようにする。
     // 後ろの照準(リアサイト)のほうが高いときは、銃を少し傾けて、後ろと前の照準を一直線にする(仮。見た目で調整する)
+    // 照準器(赤い点やスコープ)を付けているときは、その点(レティクル)を画面の真ん中に合わせる
     void SetAimPos(Weapon w)
     {
         w.aimPos = mountBasePos;
         w.aimRot = Quaternion.identity;
         if (w.kind != Kind.Ranged) return;
+        // 形を測るあいだだけ表示する(隠れている部品は測れないため)
+        bool wasActive = w.model.activeSelf;
+        w.model.SetActive(true);
+        CalcAimPos(w);
+        w.model.SetActive(wasActive);
+    }
+
+    void CalcAimPos(Weapon w)
+    {
         float z = w.shape == Shape.Pistol ? 0.3f : 0.22f;
         Transform holder = w.model.transform;
 
+        GameObject optic = w.Has(WeaponAttachments.Att.Scope) ? w.attObj[(int)WeaponAttachments.Att.Scope]
+                         : w.Has(WeaponAttachments.Att.RedDot) ? w.attObj[(int)WeaponAttachments.Att.RedDot] : null;
+        Vector3 dot;
+        if (optic != null && WeaponAttachments.ReticlePoint(optic, holder, out dot))
+        {
+            w.aimPos = new Vector3(-dot.x, -dot.y, z);
+            return;
+        }
         if (w.scope)
         {
-            // スコープ付き: 覗ききると銃を隠すので、スコープのあたりを目の高さに合わせるだけ
+            // スコープ付き(点が見つからないとき): 覗ききると銃を隠すので、スコープのあたりを目の高さに合わせるだけ
             Bounds b;
             if (!LocalBounds(holder, holder, out b)) return;
             w.aimPos = new Vector3(0f, -(b.max.y - 0.035f), z);
@@ -215,7 +255,7 @@ public class WeaponSystem : MonoBehaviour
     }
 
     // holder から見た、1つのメッシュを囲む箱
-    static bool MeshBounds(MeshFilter mf, Matrix4x4 toHolder, out Bounds result)
+    public static bool MeshBounds(MeshFilter mf, Matrix4x4 toHolder, out Bounds result)
     {
         result = new Bounds();
         if (mf.sharedMesh == null) return false;
@@ -241,6 +281,32 @@ public class WeaponSystem : MonoBehaviour
         nextFire = Time.time + 0.2f;
         for (int k = 0; k < weapons.Length; k++)
             if (weapons[k].model != null) weapons[k].model.SetActive(k == current);
+    }
+
+    // アタッチメントを付けられないときの理由(付けられるときは null)
+    public string AttachBlocker(int weaponIndex, WeaponAttachments.Att a)
+    {
+        if (weaponIndex < 0 || weaponIndex >= weapons.Length) return "No weapon";
+        var w = weapons[weaponIndex];
+        if (w.kind != Kind.Ranged || !w.attOk[(int)a]) return "Not for " + w.name;
+        if (w.Has(a)) return "Already on " + w.name;
+        return null;
+    }
+
+    // アタッチメントを付ける。赤い点の照準器とスコープは同じ場所なので、片方を付けるともう片方は外れる
+    // オンライン化のときは、ホストに頼む形にする
+    public bool TryAttach(int weaponIndex, WeaponAttachments.Att a)
+    {
+        if (AttachBlocker(weaponIndex, a) != null) return false;
+        var w = weapons[weaponIndex];
+        w.att[(int)a] = true;
+        if (a == WeaponAttachments.Att.RedDot) w.att[(int)WeaponAttachments.Att.Scope] = false;
+        if (a == WeaponAttachments.Att.Scope) w.att[(int)WeaponAttachments.Att.RedDot] = false;
+        for (int k = 0; k < WeaponAttachments.Count; k++)
+            if (w.attObj[k] != null) w.attObj[k].SetActive(w.att[k]);
+        w.scope = w.Has(WeaponAttachments.Att.Scope);
+        SetAimPos(w);
+        return true;
     }
 
     public void AddAmmo(int weaponIndex, int amount)
@@ -286,7 +352,7 @@ public class WeaponSystem : MonoBehaviour
     void SetAim(float a)
     {
         AimAmount = a;
-        float fov = Mathf.Lerp(baseFov, Current.aimFov, a);
+        float fov = Mathf.Lerp(baseFov, Current.AimFov, a);
         if (cam != null) cam.fieldOfView = fov;
         if (pc != null)
         {
@@ -352,12 +418,19 @@ public class WeaponSystem : MonoBehaviour
         }
         w.ammoInMag--;
         nextFire = Time.time + w.cooldown;
-        kick = 1f;
-        SynthAudio.Play(w.pellets > 1 ? SynthAudio.Shotgun : SynthAudio.Gun, cam.transform.position, 0.8f);
+        bool muzzleDevice = w.Has(WeaponAttachments.Att.Muzzle);
+        kick = muzzleDevice ? WeaponAttachments.MuzzleKick : 1f;
+        SynthAudio.Play(w.pellets > 1 ? SynthAudio.Shotgun : SynthAudio.Gun, cam.transform.position, muzzleDevice ? 0.8f * WeaponAttachments.MuzzleVolume : 0.8f);
 
         Vector3 muzzle = mount.position + mount.forward * 0.5f;
-        // 覗いているときは弾が散らばりにくい(ショットガンは少しだけ)
-        float spread = w.spread * Mathf.Lerp(1f, w.pellets > 1 ? 0.7f : 0.25f, AimAmount);
+        // 覗いているときは弾が散らばりにくい(ショットガンは少しだけ)。アタッチメントでさらに散らばりにくくなる
+        float aimMul = w.pellets > 1 ? 0.7f : 0.25f;
+        if (w.Has(WeaponAttachments.Att.RedDot)) aimMul *= WeaponAttachments.RedDotAimSpread;
+        if (w.Has(WeaponAttachments.Att.Scope)) aimMul *= WeaponAttachments.ScopeAimSpread;
+        float hipMul = w.Has(WeaponAttachments.Att.Laser) ? WeaponAttachments.LaserHipSpread : 1f;
+        float spread = w.spread * Mathf.Lerp(hipMul, aimMul, AimAmount);
+        if (w.Has(WeaponAttachments.Att.Grip)) spread *= WeaponAttachments.GripSpread;
+        if (muzzleDevice) spread *= WeaponAttachments.MuzzleSpread;
         bool anyHit = false, anyHead = false;
         for (int i = 0; i < w.pellets; i++)
         {

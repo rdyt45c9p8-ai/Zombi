@@ -17,7 +17,7 @@
 - 効果音は今は自動生成の仮の音(SynthAudio.cs)。あとで本物の音に差し替える。
 
 ## 現在の状態(試作1)
-- `Assets/Scripts` に入っているもの(GitHubのリポジトリにも同じものを入れてある): GameBootstrap(街とプレイヤーの自動生成)、PlayerController、WeaponSystem、ZombieAI、GameManager(ウェーブ)、GameHUD、GInput、Health、Prim、SynthAudio、Inventory(資材)、ResourcePickup(落ちている資材)、Crafting(クラフト)、BuildSystem(建築)、BuildPiece(置いた壁や罠)、Survival(空腹、のどの渇き、スタミナ、感染)。
+- `Assets/Scripts` に入っているもの(GitHubのリポジトリにも同じものを入れてある): GameBootstrap(街とプレイヤーの自動生成)、PlayerController、WeaponSystem、ZombieAI、GameManager(ウェーブ)、GameHUD、GInput、Health、Prim、SynthAudio、Inventory(資材)、ResourcePickup(落ちている資材)、Crafting(クラフト)、BuildSystem(建築)、BuildPiece(置いた壁や罠)、Survival(空腹、のどの渇き、スタミナ、感染)、WeaponAttachments(武器のアタッチメント)。
 - `Assets/Editor` に入っているもの: SetupWeaponModels(銃の素材を Resources/Models にコピーする道具)。
 - どのシーンでも再生ボタンだけで遊べる(必要なものはスクリプトが自動で生成する)。
 - 入力は新Input Systemと旧Input Managerのどちらでも動くよう GInput.cs にまとめてある。入力は必ずここを通す。
@@ -46,7 +46,8 @@
   `Assets/Editor/SetupWeaponModels.cs` が、`Prefabs/Weapons` の5つを `Resources/Models` にゲーム用の名前でコピーする(ないものだけ。メニュー Tools → Setup Weapon Models でも動く)。
   Pistol_9 → `Pistol`、Shotgun_10 → `Shotgun`、AR_45 → `AssaultRifle`、AR_16 → `HeavyRifle`、AR_43 → `MarksmanRifle`。
   銃の位置は WeaponSystem.FitGun が形の大きさから自動で合わせている(仮)。素材は前が+Z、単位はメートル。
-  アタッチメント(36個、`Prefabs/Components`)は、試作2のクラフトで作れるようにする予定。
+  アタッチメントの部品が入った形(`Prefabs/Weapons/*_Configured`)も、`PistolKit` `ShotgunKit` `AssaultRifleKit` `HeavyRifleKit` `MarksmanRifleKit` としてコピーする。スコープの部品 `Components/Optic_Scope_9` は `AttachScope` としてコピーする。
+  素材には好きな場所にアタッチメントを付ける仕組みがない(説明書に「新しい装着位置を計算する機能ではありません」とある)。付けられるのは _Configured に入っている場所だけ。
   素材はUnity 6000.3向けに作られている(今は6000.0で使っている)。
 
 ## 武器(数字キー 1~6)
@@ -55,7 +56,7 @@
 - 武器の番号(0~4)は Crafting の弾のレシピで使っているので、並びを変えるときは Crafting も直す。
 - 見た目は Weapon.modelName の名前で `Resources/Models` から読む。ないときは仮の四角い形(Weapon.shape)になる。
 - 右クリックを押している間、照準器を覗く(視野が狭くなり、弾が散らばりにくく、歩くのが遅くなる)。覗いたときの銃の位置は WeaponSystem.SetAimPos が計算している。弾は画面の真ん中に飛ぶので、前の照準(銃の前30%でいちばん高い部品)の先を画面の真ん中に合わせ、後ろの照準と一直線になるよう銃を少し傾ける(4度まで)(仮。見た目で調整する)。
-- アサルトライフルはスコープ付き(素材の `Prefabs/Alternatives/AR_45_Optic_Scope_9` を `AssaultRifleScope` としてコピー)。覗ききると銃を隠して、HUDがスコープの画面を出す。ほかの銃はアイアンサイト。
+- 照準器を付けていない銃はアイアンサイト。スコープを付けると、覗ききったときに銃を隠して、HUDがスコープの画面を出す。
 
 ## 試作2(作業中)
 - 1回目(済み): 資材集めとクラフト。
@@ -79,7 +80,17 @@
   - 資材に FOOD(食べ物)と WATER(水)を追加(全部で6種類)。街に落ちていて、倒したゾンビも食べ物を落とすことがある。見た目は `Resources/Models` に `Food` `Water` を置くと差し替わる。
   - クラフトに追加したもの: 解毒剤(火薬2、布1)、きれいな水x2(布1、木材1)。救急キットは感染も治す。
   - HUDに、スタミナ、FOOD、WATER のバーと「INFECTED」の表示を追加。
-- 次にやること: 武器のアタッチメントのクラフト(スコープや赤い点の照準器を付け替える)、扉、壊れた壁の修理。
+- 4回目(済み): 武器のアタッチメント(WeaponAttachments.cs)。数字はすべて仮。
+  - Tab のクラフト画面で作ると、今持っている銃に付く。付けられない銃のときは理由が出る。
+  - 赤い点の照準器(金属くず3、布1): 覗くと少し大きく見え、散らばりにくい。照準の点を画面の真ん中に合わせる。
+  - スコープ(金属くず5、布2): ライフル(3と4)だけ。赤い点の照準器と同じ場所なので、片方を付けるともう片方は外れる。
+  - マズル(金属くず3): 反動が小さく、散らばりにくく、音が小さい。
+  - フォアグリップ(金属くず2、木材1): 散らばりにくい。レーザー(金属くず2、火薬1): 覗かないで撃つときに散らばりにくい。
+  - 付けられるもの(素材の _Configured にあるものだけ): ピストル=赤い点、マズル。ショットガン=マズル、グリップ、レーザー。アサルトライフルとヘビーライフル=赤い点かスコープ、マズル、グリップ、レーザー。マークスマン=マズル、レーザー。
+  - 部品の名前(Optic_、MuzzleDevice_、Foregrip_、TacticalDevice_ など)で分けている。レールや台座は近いほうと一緒に出す。
+  - 付けたものは、HUDの武器の名前の上に出る。今はまだ外せない(仮)。
+  - 付けるのは WeaponSystem.TryAttach にまとめてある(あとでホストに頼む形にする)。
+- 次にやること: 扉、壊れた壁の修理、アタッチメントを外す・付け替える。
 
 ## 作る順番
 1. 試作1: 移動、視点切り替え、銃と剣、ゾンビ、ウェーブ(完了)

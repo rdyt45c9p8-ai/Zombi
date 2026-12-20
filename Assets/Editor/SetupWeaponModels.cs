@@ -16,10 +16,17 @@ public static class SetupWeaponModels
     {
         { "Weapons/Pistol_9",   "Pistol" },
         { "Weapons/Shotgun_10", "Shotgun" },
-        { "Weapons/AR_45",      "AssaultRifle" },          // スコープなし(今は使っていない)
-        { "Alternatives/AR_45_Optic_Scope_9", "AssaultRifleScope" },   // スコープ付き
+        { "Weapons/AR_45",      "AssaultRifle" },
+        { "Alternatives/AR_45_Optic_Scope_9", "AssaultRifleScope" },   // スコープ付き(今は使っていない)
         { "Weapons/AR_16",      "HeavyRifle" },
         { "Weapons/AR_43",      "MarksmanRifle" },
+        // アタッチメントの部品が入った形(WeaponSystem の kitName と同じ)
+        { "Weapons/Pistol_9_Configured",   "PistolKit" },
+        { "Weapons/Shotgun_10_Configured", "ShotgunKit" },
+        { "Weapons/AR_45_Configured",      "AssaultRifleKit" },
+        { "Weapons/AR_16_Configured",      "HeavyRifleKit" },
+        { "Weapons/AR_43_Configured",      "MarksmanRifleKit" },
+        { "Components/Optic_Scope_9",      "AttachScope" },   // ライフルに付けるスコープ
     };
 
     static SetupWeaponModels()

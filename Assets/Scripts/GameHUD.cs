@@ -75,6 +75,11 @@ public class GameHUD : MonoBehaviour
         // 武器・弾
         var w = ws.Current;
         Label(new Rect(W - 440 * u, H - 150 * u, 400 * u, 44 * u), w.name + "  [" + (ws.current + 1) + "]", Color.white, 32 * u, TextAnchor.MiddleRight);
+        string atts = "";
+        for (int k = 0; k < WeaponAttachments.Count; k++)
+            if (w.att[k]) atts += (atts.Length > 0 ? " + " : "") + WeaponAttachments.Short[k];
+        if (atts.Length > 0)
+            Label(new Rect(W - 640 * u, H - 186 * u, 600 * u, 34 * u), atts, new Color(0.6f, 0.9f, 1f), 22 * u, TextAnchor.MiddleRight);
         string ammo = w.kind == WeaponSystem.Kind.Ranged ? w.ammoInMag + " / " + w.reserve : "-";
         if (ws.Reloading) ammo = "RELOADING";
         Label(new Rect(W - 440 * u, H - 100 * u, 400 * u, 60 * u), ammo, new Color(1f, 0.9f, 0.5f), 48 * u, TextAnchor.MiddleRight);
@@ -200,7 +205,7 @@ public class GameHUD : MonoBehaviour
     void DrawCraft(float u, float W, float H)
     {
         int n = craft.recipes.Length;
-        float rowH = 64 * u, pw = 860 * u, ph = (110 + n * 64 + 30) * u;
+        float rowH = 56 * u, pw = 980 * u, ph = (110 + n * 56 + 30) * u;
         float px = (W - pw) / 2f, py = (H - ph) / 2f;
         Fill(new Rect(px, py, pw, ph), new Color(0f, 0f, 0f, 0.78f));
         Label(new Rect(px, py + 15 * u, pw, 50 * u), "CRAFT", Color.white, 40 * u, TextAnchor.MiddleCenter);
@@ -213,10 +218,11 @@ public class GameHUD : MonoBehaviour
         {
             var r = craft.recipes[i];
             bool can = craft.CanCraft(i);
-            float y = py + (110 + i * 64) * u;
+            string blocker = craft.Blocker(i);
+            float y = py + (110 + i * 56) * u;
             Color c = can ? Color.white : new Color(1f, 1f, 1f, 0.4f);
-            Label(new Rect(px + 30 * u, y, 330 * u, rowH), r.name, c, 26 * u, TextAnchor.MiddleLeft);
-            Label(new Rect(px + 360 * u, y, 320 * u, rowH), Crafting.CostText(r), can ? new Color(1f, 0.9f, 0.5f) : new Color(1f, 0.5f, 0.4f, 0.7f), 22 * u, TextAnchor.MiddleLeft);
+            Label(new Rect(px + 30 * u, y, 450 * u, rowH), craft.DisplayName(i), c, 24 * u, TextAnchor.MiddleLeft);
+            Label(new Rect(px + 480 * u, y, 320 * u, rowH), blocker ?? Crafting.CostText(r), can ? new Color(1f, 0.9f, 0.5f) : new Color(1f, 0.5f, 0.4f, 0.7f), 22 * u, TextAnchor.MiddleLeft);
             GUI.enabled = can;
             if (GUI.Button(new Rect(px + pw - 170 * u, y + 10 * u, 140 * u, rowH - 20 * u), "CRAFT", buttonStyle))
                 craft.TryCraft(i);

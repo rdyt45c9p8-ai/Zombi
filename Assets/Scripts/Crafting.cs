@@ -10,6 +10,7 @@ public class Crafting : MonoBehaviour
         public Res[] costRes;
         public int[] costAmount;
         public System.Action<Crafting> make;
+        public int attach = -1;     // アタッチメントのレシピなら WeaponAttachments.Att の番号(持っている銃に付ける)
     }
 
     public Recipe[] recipes;
@@ -42,6 +43,12 @@ public class Crafting : MonoBehaviour
             R("Medkit (+60 HP, cure)", new[] { Res.Cloth, Res.Scrap, Res.Powder }, new[] { 3, 1, 1 }, c => { c.health.Heal(60f); c.survival.Cure(); }),
             R("Antidote (cure infection)", new[] { Res.Powder, Res.Cloth }, new[] { 2, 1 }, c => c.survival.Cure()),
             R("Clean water x2 (filter)", new[] { Res.Cloth, Res.Wood }, new[] { 1, 1 }, c => c.inv.Add(Res.Water, 2)),
+            // アタッチメント: 今持っている銃に付ける
+            A(WeaponAttachments.Att.RedDot, new[] { Res.Scrap, Res.Cloth }, new[] { 3, 1 }),
+            A(WeaponAttachments.Att.Scope, new[] { Res.Scrap, Res.Cloth }, new[] { 5, 2 }),
+            A(WeaponAttachments.Att.Muzzle, new[] { Res.Scrap }, new[] { 3 }),
+            A(WeaponAttachments.Att.Grip, new[] { Res.Scrap, Res.Wood }, new[] { 2, 1 }),
+            A(WeaponAttachments.Att.Laser, new[] { Res.Scrap, Res.Powder }, new[] { 2, 1 }),
         };
     }
 
@@ -55,8 +62,30 @@ public class Crafting : MonoBehaviour
         return new Recipe { name = name, costRes = res, costAmount = amt, make = make };
     }
 
+    static Recipe A(WeaponAttachments.Att a, Res[] res, int[] amt)
+    {
+        var r = R(WeaponAttachments.Names[(int)a], res, amt, c => c.ws.TryAttach(c.ws.current, a));
+        r.attach = (int)a;
+        return r;
+    }
+
+    // 画面に出す名前(アタッチメントは、どの銃に付くかも出す)
+    public string DisplayName(int i)
+    {
+        var r = recipes[i];
+        return r.attach >= 0 ? r.name + " > " + ws.Current.name : r.name;
+    }
+
+    // 資材があっても作れない理由(アタッチメントを付けられない銃など)。作れるときは null
+    public string Blocker(int i)
+    {
+        var r = recipes[i];
+        return r.attach >= 0 ? ws.AttachBlocker(ws.current, (WeaponAttachments.Att)r.attach) : null;
+    }
+
     public bool CanCraft(int i)
     {
+        if (Blocker(i) != null) return false;
         var r = recipes[i];
         for (int k = 0; k < r.costRes.Length; k++)
             if (!inv.Has(r.costRes[k], r.costAmount[k])) return false;
