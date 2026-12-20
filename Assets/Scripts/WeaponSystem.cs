@@ -18,6 +18,7 @@ public class WeaponSystem : MonoBehaviour
         public float aimFov = 55f;  // 覗いたときの視野(小さいほど大きく見える)
         public bool scope;          // スコープ付き(覗くとスコープの画面になる)
         public Vector3 aimPos;      // 覗いたときの銃の位置(BuildModels で形から計算する)
+        public Quaternion aimRot = Quaternion.identity;   // 覗いたときの銃の傾き(前と後ろの照準を一直線にする)
         public GameObject model;
     }
 
@@ -133,16 +134,58 @@ public class WeaponSystem : MonoBehaviour
         }
     }
 
-    // 覗いたときの位置: 銃のいちばん上(照準器のあたり)が目の高さに来るように、真ん中へ寄せる(仮。見た目で調整する)
+    // 覗いたときの位置
+    // 弾は画面の真ん中に飛ぶので、前の照準(フロントサイト)の先がちょうど画面の真ん中に来るようにする。
+    // 後ろの照準(リアサイト)のほうが高いときは、銃を少し傾けて、後ろと前の照準を一直線にする(仮。見た目で調整する)
     void SetAimPos(Weapon w)
     {
         w.aimPos = mountBasePos;
+        w.aimRot = Quaternion.identity;
         if (w.kind != Kind.Ranged) return;
-        Bounds b;
-        if (!LocalBounds(w.model.transform, w.model.transform, out b)) return;
-        float sightY = w.scope ? b.max.y - 0.035f : b.max.y - 0.012f;
         float z = w.shape == Shape.Pistol ? 0.3f : 0.22f;
-        w.aimPos = new Vector3(0f, -sightY, z);
+        Transform holder = w.model.transform;
+
+        if (w.scope)
+        {
+            // スコープ付き: 覗ききると銃を隠すので、スコープのあたりを目の高さに合わせるだけ
+            Bounds b;
+            if (!LocalBounds(holder, holder, out b)) return;
+            w.aimPos = new Vector3(0f, -(b.max.y - 0.035f), z);
+            return;
+        }
+
+        Vector3 front, rear;
+        if (!FindSights(holder, out front, out rear)) return;
+        float tilt = Mathf.Atan2(rear.y - front.y, Mathf.Max(0.05f, front.z - rear.z)) * Mathf.Rad2Deg;
+        tilt = Mathf.Clamp(tilt, -4f, 4f);
+        w.aimRot = Quaternion.Euler(-tilt, 0f, 0f);
+        Vector3 f = w.aimRot * front;
+        w.aimPos = new Vector3(-f.x, -f.y, z);
+    }
+
+    // 前と後ろの照準を、部品ごとの箱から探す(仮)
+    // 銃の前30%にある部品でいちばん高いところを前の照準の先、それより後ろでいちばん高いところを後ろの照準とみなす
+    static bool FindSights(Transform holder, out Vector3 front, out Vector3 rear)
+    {
+        front = rear = Vector3.zero;
+        Bounds all;
+        if (!LocalBounds(holder, holder, out all)) return false;
+        float frontStart = all.min.z + all.size.z * 0.7f;
+        Matrix4x4 toHolder = holder.worldToLocalMatrix;
+        bool hasFront = false, hasRear = false;
+        foreach (var mf in holder.GetComponentsInChildren<MeshFilter>())
+        {
+            Bounds pb;
+            if (!MeshBounds(mf, toHolder, out pb)) continue;
+            if (pb.center.z >= frontStart)
+            {
+                if (!hasFront || pb.max.y > front.y) { front = new Vector3(pb.center.x, pb.max.y, pb.center.z); hasFront = true; }
+            }
+            else if (!hasRear || pb.max.y > rear.y) { rear = new Vector3(pb.center.x, pb.max.y, pb.center.z); hasRear = true; }
+        }
+        if (!hasFront) return false;
+        if (!hasRear) rear = front;
+        return true;
     }
 
     // 差し替えた銃の位置を、形の大きさから自動で合わせる(仮。見た目を見て調整する)
@@ -163,19 +206,30 @@ public class WeaponSystem : MonoBehaviour
         Matrix4x4 toHolder = holder.worldToLocalMatrix;
         foreach (var mf in model.GetComponentsInChildren<MeshFilter>())
         {
-            if (mf.sharedMesh == null) continue;
-            Bounds mb = mf.sharedMesh.bounds;
-            Matrix4x4 m = toHolder * mf.transform.localToWorldMatrix;
-            for (int c = 0; c < 8; c++)
-            {
-                Vector3 corner = mb.center + Vector3.Scale(mb.extents,
-                    new Vector3((c & 1) == 0 ? -1 : 1, (c & 2) == 0 ? -1 : 1, (c & 4) == 0 ? -1 : 1));
-                Vector3 p = m.MultiplyPoint3x4(corner);
-                if (!any) { result = new Bounds(p, Vector3.zero); any = true; }
-                else result.Encapsulate(p);
-            }
+            Bounds pb;
+            if (!MeshBounds(mf, toHolder, out pb)) continue;
+            if (!any) { result = pb; any = true; }
+            else result.Encapsulate(pb);
         }
         return any;
+    }
+
+    // holder から見た、1つのメッシュを囲む箱
+    static bool MeshBounds(MeshFilter mf, Matrix4x4 toHolder, out Bounds result)
+    {
+        result = new Bounds();
+        if (mf.sharedMesh == null) return false;
+        Bounds mb = mf.sharedMesh.bounds;
+        Matrix4x4 m = toHolder * mf.transform.localToWorldMatrix;
+        for (int c = 0; c < 8; c++)
+        {
+            Vector3 corner = mb.center + Vector3.Scale(mb.extents,
+                new Vector3((c & 1) == 0 ? -1 : 1, (c & 2) == 0 ? -1 : 1, (c & 4) == 0 ? -1 : 1));
+            Vector3 p = m.MultiplyPoint3x4(corner);
+            if (c == 0) result = new Bounds(p, Vector3.zero);
+            else result.Encapsulate(p);
+        }
+        return true;
     }
 
     void Switch(int i)
@@ -266,7 +320,7 @@ public class WeaponSystem : MonoBehaviour
             rot = Quaternion.Euler(25f, 0f, 0f);
         }
         mount.localPosition = pos;
-        mount.localRotation = rot;
+        mount.localRotation = Quaternion.Slerp(Quaternion.identity, w.aimRot, AimAmount) * rot;
     }
 
     void StartReload()
